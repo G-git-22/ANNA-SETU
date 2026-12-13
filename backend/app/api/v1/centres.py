@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
 
-from app.core.security import get_current_user, require_roles
+from app.core.security import apply_org_scope, assert_org_access, get_current_user, require_roles
 from app.database.session import get_db
 from app.models.domain import ReliefCentre, User
 from app.schemas.operations import (
@@ -38,10 +38,10 @@ def list_centres(
     limit: int = Query(default=50, ge=1, le=200),
     offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
-    _: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> list[ReliefCentreResponse]:
     """List or search relief centres with pagination."""
-    query = db.query(ReliefCentre)
+    query = apply_org_scope(db.query(ReliefCentre), ReliefCentre, current_user)
     if q:
         pattern = f"%{q.strip()}%"
         query = query.filter(
@@ -61,11 +61,12 @@ def list_centres(
 def get_centre(
     centre_id: int,
     db: Session = Depends(get_db),
-    _: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> ReliefCentreResponse:
     centre = db.query(ReliefCentre).filter(ReliefCentre.id == centre_id).first()
     if centre is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Relief centre not found.")
+    assert_org_access(centre, current_user)
     return _to_response(centre)
 
 
@@ -83,6 +84,7 @@ def create_centre(
         )
 
     centre = ReliefCentre(
+        organization_id=current_user.organization_id,
         code=code_norm,
         name=payload.name.strip(),
         region=payload.region.strip(),
@@ -115,6 +117,7 @@ def update_centre(
     centre = db.query(ReliefCentre).filter(ReliefCentre.id == centre_id).first()
     if centre is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Relief centre not found.")
+    assert_org_access(centre, current_user)
 
     for field, value in payload.model_dump(exclude_unset=True).items():
         setattr(centre, field, value)
@@ -140,6 +143,7 @@ def delete_centre(
     centre = db.query(ReliefCentre).filter(ReliefCentre.id == centre_id).first()
     if centre is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Relief centre not found.")
+    assert_org_access(centre, current_user)
 
     record_audit_log(
         db,

@@ -26,6 +26,45 @@ def utc_now() -> datetime:
     return datetime.now(timezone.utc)
 
 
+class Organization(Base):
+    """Humanitarian organization / NGO tenant for data isolation."""
+
+    __tablename__ = "organizations"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    slug: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(160), nullable=False)
+    is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+    users: Mapped[list["User"]] = relationship(back_populates="organization")
+
+
+class RevokedToken(Base):
+    """Persistent JWT revocation list (jti) surviving restarts and multi-worker setups."""
+
+    __tablename__ = "revoked_tokens"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    jti: Mapped[str] = mapped_column(String(64), unique=True, nullable=False, index=True)
+    user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, index=True)
+    revoked_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+
+class RateLimitBucket(Base):
+    """Persistent database-backed sliding-window rate limit counter."""
+
+    __tablename__ = "rate_limit_buckets"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    bucket_key: Mapped[str] = mapped_column(String(190), unique=True, nullable=False, index=True)
+    window_start: Mapped[float] = mapped_column(Float, nullable=False)
+    count: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+
+
 class Role(Base):
     """RBAC role definition (admin, coordinator, analyst)."""
 
@@ -49,6 +88,9 @@ class User(Base):
     full_name: Mapped[str] = mapped_column(String(120), nullable=False)
     hashed_password: Mapped[str] = mapped_column(String(255), nullable=False)
     role_id: Mapped[int] = mapped_column(ForeignKey("roles.id", ondelete="RESTRICT"), nullable=False)
+    organization_id: Mapped[int | None] = mapped_column(
+        ForeignKey("organizations.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     is_active: Mapped[bool] = mapped_column(Boolean, default=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
@@ -56,6 +98,7 @@ class User(Base):
     )
 
     role: Mapped["Role"] = relationship(back_populates="users")
+    organization: Mapped["Organization | None"] = relationship(back_populates="users")
     audit_logs: Mapped[list["AuditLog"]] = relationship(back_populates="user")
 
 
@@ -70,6 +113,9 @@ class ReliefCentre(Base):
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    organization_id: Mapped[int | None] = mapped_column(
+        ForeignKey("organizations.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     code: Mapped[str] = mapped_column(String(32), unique=True, nullable=False, index=True)
     name: Mapped[str] = mapped_column(String(160), nullable=False)
     region: Mapped[str] = mapped_column(String(120), nullable=False, index=True)
@@ -107,6 +153,10 @@ class FamilyDemand(Base):
     )
     ward_or_community: Mapped[str] = mapped_column(String(160), nullable=False)
     total_families: Mapped[int] = mapped_column(Integer, nullable=False)
+    adults_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    children_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    infants_count: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    coverage_days: Mapped[int] = mapped_column(Integer, default=5, nullable=False)
     vulnerable_members: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     daily_ration_kg: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     urgency_level: Mapped[str] = mapped_column(String(32), default="standard", nullable=False, index=True)
@@ -131,16 +181,29 @@ class FoodResource(Base):
         CheckConstraint("available_kg >= 0", name="ck_food_resources_avail_nonneg"),
         CheckConstraint("reserved_kg >= 0", name="ck_food_resources_res_nonneg"),
         CheckConstraint("expiry_window_days >= 0", name="ck_food_resources_expiry_nonneg"),
+        CheckConstraint("kcal_per_kg >= 0", name="ck_food_resources_kcal_nonneg"),
+        CheckConstraint("protein_g_per_kg >= 0", name="ck_food_resources_protein_nonneg"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    organization_id: Mapped[int | None] = mapped_column(
+        ForeignKey("organizations.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     sku: Mapped[str] = mapped_column(String(48), unique=True, nullable=False, index=True)
     item_name: Mapped[str] = mapped_column(String(160), nullable=False)
     category: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    unit_of_measure: Mapped[str] = mapped_column(String(16), default="kg", nullable=False)
     available_kg: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=Decimal("0.00"), nullable=False)
     reserved_kg: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=Decimal("0.00"), nullable=False)
+    min_reserve_kg: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=Decimal("0.00"), nullable=False)
     warehouse: Mapped[str] = mapped_column(String(120), nullable=False)
+    storage_type: Mapped[str] = mapped_column(String(32), default="dry", nullable=False)
     expiry_window_days: Mapped[int] = mapped_column(Integer, default=180, nullable=False)
+    expiry_date: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    kcal_per_kg: Mapped[int] = mapped_column(Integer, default=3500, nullable=False)
+    protein_g_per_kg: Mapped[int] = mapped_column(Integer, default=100, nullable=False)
+    package_sizes_csv: Mapped[str] = mapped_column(String(64), default="1,2,5", nullable=False)
+    is_perishable: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False
@@ -180,12 +243,17 @@ class AllocationRun(Base):
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    organization_id: Mapped[int | None] = mapped_column(
+        ForeignKey("organizations.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     run_code: Mapped[str] = mapped_column(String(48), unique=True, nullable=False, index=True)
     objective: Mapped[str] = mapped_column(String(32), nullable=False)
     total_available_kg: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     total_allocated_kg: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
     fairness_index: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False)
     status: Mapped[str] = mapped_column(String(32), default="completed", nullable=False)
+    explanation_json: Mapped[str] = mapped_column(Text, default="{}", nullable=False)
+    nutritional_summary_json: Mapped[str] = mapped_column(Text, default="{}", nullable=False)
     created_by_id: Mapped[int | None] = mapped_column(
         ForeignKey("users.id", ondelete="SET NULL"), nullable=True
     )
@@ -194,6 +262,9 @@ class AllocationRun(Base):
     )
 
     allocations: Mapped[list["Allocation"]] = relationship(
+        back_populates="run", cascade="all, delete-orphan"
+    )
+    commodity_allocations: Mapped[list["CommodityAllocation"]] = relationship(
         back_populates="run", cascade="all, delete-orphan"
     )
 
@@ -223,6 +294,39 @@ class Allocation(Base):
     centre: Mapped["ReliefCentre"] = relationship(back_populates="allocations")
 
 
+class CommodityAllocation(Base):
+    """Per-centre, per-commodity FEFO & nutritional allocation breakdown."""
+
+    __tablename__ = "commodity_allocations"
+    __table_args__ = (
+        CheckConstraint("allocated_kg >= 0", name="ck_comm_alloc_nonneg"),
+        UniqueConstraint("run_id", "centre_id", "resource_id", name="uq_run_centre_resource_alloc"),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    run_id: Mapped[int] = mapped_column(
+        ForeignKey("allocation_runs.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    centre_id: Mapped[int] = mapped_column(
+        ForeignKey("relief_centres.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    resource_id: Mapped[int] = mapped_column(
+        ForeignKey("food_resources.id", ondelete="RESTRICT"), nullable=False, index=True
+    )
+    category: Mapped[str] = mapped_column(String(64), nullable=False, index=True)
+    allocated_kg: Mapped[Decimal] = mapped_column(Numeric(12, 2), nullable=False)
+    expiry_window_days_at_run: Mapped[int] = mapped_column(Integer, nullable=False)
+    kcal_provided: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    protein_g_provided: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    packaging_config_count: Mapped[str] = mapped_column(String(64), default="0", nullable=False)
+    rationale: Mapped[str] = mapped_column(Text, default="", nullable=False)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utc_now, nullable=False)
+
+    run: Mapped["AllocationRun"] = relationship(back_populates="commodity_allocations")
+    centre: Mapped["ReliefCentre"] = relationship()
+    resource: Mapped["FoodResource"] = relationship()
+
+
 class PartitionCalculationRecord(Base):
     """Historical log of Ramanujan integer partition computations."""
 
@@ -248,6 +352,9 @@ class SimulationScenario(Base):
     __tablename__ = "simulation_scenarios"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    organization_id: Mapped[int | None] = mapped_column(
+        ForeignKey("organizations.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     name: Mapped[str] = mapped_column(String(160), nullable=False)
     supply_shock_pct: Mapped[float] = mapped_column(Float, nullable=False)
     demand_surge_pct: Mapped[float] = mapped_column(Float, nullable=False)
@@ -368,6 +475,9 @@ class RedistributionTransfer(Base):
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    organization_id: Mapped[int | None] = mapped_column(
+        ForeignKey("organizations.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     transfer_code: Mapped[str] = mapped_column(String(48), unique=True, nullable=False, index=True)
     source_centre_id: Mapped[int] = mapped_column(
         ForeignKey("relief_centres.id", ondelete="CASCADE"), nullable=False, index=True
@@ -398,6 +508,9 @@ class AiConversation(Base):
     __tablename__ = "ai_conversations"
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    organization_id: Mapped[int | None] = mapped_column(
+        ForeignKey("organizations.id", ondelete="SET NULL"), nullable=True, index=True
+    )
     user_id: Mapped[int] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True
     )

@@ -72,7 +72,7 @@ def login(
         )
 
     role_name = user.role.name if user.role else "coordinator"
-    token = create_access_token(user.id, user.email, role_name)
+    token = create_access_token(user.id, user.email, role_name, organization_id=user.organization_id)
     record_audit_log(
         db,
         action="auth.login_success",
@@ -94,7 +94,7 @@ def logout(
 ) -> dict[str, str]:
     """Revoke the current Bearer JWT token."""
     if credentials and credentials.credentials:
-        revoke_token(credentials.credentials)
+        revoke_token(credentials.credentials, db=db, user_id=current_user.id)
     record_audit_log(
         db,
         action="auth.logout",
@@ -148,6 +148,7 @@ def create_user(
         full_name=payload.full_name.strip(),
         hashed_password=hash_password(payload.password),
         role_id=role.id,
+        organization_id=admin_user.organization_id,
         is_active=True,
     )
     db.add(user)

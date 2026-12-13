@@ -74,7 +74,7 @@ export const ReportsPage: React.FC = () => {
     });
   }, []);
 
-  const handleDownload = async (format: 'markdown' | 'json') => {
+  const handleDownload = async (format: 'markdown' | 'json' | 'csv') => {
     setError('');
     if (usingApi) {
       const res = await downloadAnalyticsReport(format);
@@ -82,7 +82,7 @@ export const ReportsPage: React.FC = () => {
         triggerDownload(
           res.filename,
           res.content,
-          format === 'json' ? 'application/json' : 'text/markdown'
+          format === 'json' ? 'application/json' : format === 'csv' ? 'text/csv' : 'text/markdown'
         );
         showToast(`Downloaded ${res.filename} from verified database.`);
         return;
@@ -94,6 +94,15 @@ export const ReportsPage: React.FC = () => {
     if (format === 'json') {
       triggerDownload('anna-setu-preview-report.json', JSON.stringify(data, null, 2), 'application/json');
       showToast('Downloaded development preview JSON report.', 'info');
+    } else if (format === 'csv') {
+      const csvRows = [
+        ['Centre Code', 'Centre Name', 'Region', 'Families', 'Demand (kg)', 'Allocated (kg)', 'Unmet (kg)', 'Satisfaction (%)'].join(','),
+        ...data.centre_allocations.map((c) =>
+          [c.centre_code, `"${c.centre_name}"`, `"${c.region}"`, c.affected_families, c.demand_kg, c.allocated_kg, c.unmet_kg, c.satisfaction_percent].join(',')
+        ),
+      ];
+      triggerDownload('anna-setu-preview-report.csv', csvRows.join('\n'), 'text/csv');
+      showToast('Downloaded development preview CSV report.', 'info');
     } else {
       const lines = [
         '# ANNA-SETU Humanitarian Food Allocation Report (Preview)',
@@ -133,6 +142,12 @@ export const ReportsPage: React.FC = () => {
           <button type="button" onClick={() => handleDownload('markdown')} className="btn-primary">
             <FileText className="h-4 w-4" />
             <Download className="h-3.5 w-3.5" /> Markdown (.md)
+          </button>
+          <button type="button" onClick={() => handleDownload('csv')} className="btn-secondary">
+            <Download className="h-3.5 w-3.5" /> CSV (.csv)
+          </button>
+          <button type="button" onClick={() => window.print()} className="btn-secondary">
+            <FileText className="h-4 w-4" /> Print / Save PDF
           </button>
           <button type="button" onClick={() => handleDownload('json')} className="btn-emerald">
             <FileCode2 className="h-4 w-4" />

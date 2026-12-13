@@ -5,7 +5,7 @@ import pytest
 from sqlalchemy import create_engine
 from sqlalchemy.orm import sessionmaker
 
-from app.core.security import hash_password
+from app.core.security import _RATE_BUCKETS, hash_password
 from app.database.session import Base, get_db
 from app.models.domain import Role, User
 from main import app
@@ -61,6 +61,7 @@ def api_client(tmp_path):
         yield client
 
     app.dependency_overrides.clear()
+    _RATE_BUCKETS.clear()
 
 
 def _login(client: TestClient, email: str, password: str) -> str:

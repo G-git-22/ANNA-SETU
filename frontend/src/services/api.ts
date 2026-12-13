@@ -20,7 +20,7 @@ import {
   relativeErrorPercent,
 } from '../utils/math';
 
-const API_BASE_URL =
+export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/v1';
 
 const TOKEN_STORAGE_KEY = 'anna_setu_jwt';
@@ -220,10 +220,12 @@ export async function fetchDemandsFromApi(): Promise<FamilyDemand[] | null> {
   }
 }
 
-export async function fetchResourcesFromApi(): Promise<ResourceItem[] | null> {
+export async function fetchResourcesFromApi(
+  sort: 'recent' | 'fefo' = 'recent'
+): Promise<ResourceItem[] | null> {
   if (!getAuthToken()) return null;
   try {
-    const res = await fetch(`${API_BASE_URL}/resources`, { headers: authHeaders() });
+    const res = await fetch(`${API_BASE_URL}/resources?sort=${sort}`, { headers: authHeaders() });
     if (!res.ok) return null;
     const rows = (await res.json()) as Array<{
       id: number;
@@ -234,6 +236,10 @@ export async function fetchResourcesFromApi(): Promise<ResourceItem[] | null> {
       reserved_kg: number;
       warehouse: string;
       expiry_window_days: number;
+      kcal_per_kg?: number;
+      protein_g_per_kg?: number;
+      package_sizes_csv?: string;
+      is_perishable?: boolean;
     }>;
     return rows.map((r) => ({
       id: String(r.id),
@@ -244,9 +250,61 @@ export async function fetchResourcesFromApi(): Promise<ResourceItem[] | null> {
       reservedKg: r.reserved_kg,
       warehouse: r.warehouse,
       expiryWindowDays: r.expiry_window_days,
+      kcalPerKg: r.kcal_per_kg ?? 3500,
+      proteinGPerKg: r.protein_g_per_kg ?? 100,
+      packageSizesCsv: r.package_sizes_csv ?? '1,2,5',
+      isPerishable: r.is_perishable ?? false,
     }));
   } catch {
     return null;
+  }
+}
+
+export async function createResourceInApi(payload: {
+  sku: string;
+  item_name: string;
+  category: string;
+  available_kg: number;
+  reserved_kg?: number;
+  warehouse: string;
+  expiry_window_days: number;
+  kcal_per_kg?: number;
+  protein_g_per_kg?: number;
+  package_sizes_csv?: string;
+  is_perishable?: boolean;
+}): Promise<{ ok: boolean; item?: ResourceItem; error?: string }> {
+  if (!getAuthToken()) {
+    return { ok: false, error: 'Not authenticated' };
+  }
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/resources`, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    });
+    const r = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, error: r.detail || `HTTP ${res.status}` };
+    }
+    return {
+      ok: true,
+      item: {
+        id: String(r.id),
+        sku: r.sku,
+        name: r.item_name,
+        category: r.category,
+        availableKg: r.available_kg,
+        reservedKg: r.reserved_kg,
+        warehouse: r.warehouse,
+        expiryWindowDays: r.expiry_window_days,
+        kcalPerKg: r.kcal_per_kg ?? 3500,
+        proteinGPerKg: r.protein_g_per_kg ?? 100,
+        packageSizesCsv: r.package_sizes_csv ?? '1,2,5',
+        isPerishable: r.is_perishable ?? false,
+      },
+    };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Network error' };
   }
 }
 
@@ -673,6 +731,84 @@ export async function createAllocationRunInApi(payload: {
   }
 }
 
+export interface MultiCommodityLine {
+  centre_id: number;
+  centre_code: string;
+  centre_name: string;
+  resource_id: number;
+  sku: string;
+  item_name: string;
+  category: string;
+  allocated_kg: number;
+  expiry_window_days: number;
+  kcal_provided: number;
+  protein_g_provided: number;
+  packaging_config_count: string;
+  sample_kit_breakdown: Record<string, number>;
+  rationale: string;
+}
+
+export interface CentreNutritionalOutcome {
+  centre_id: number;
+  centre_code: string;
+  centre_name: string;
+  demand_kg: number;
+  allocated_kg: number;
+  satisfaction_percent: number;
+  kcal_provided: number;
+  kcal_target: number;
+  kcal_coverage_percent: number;
+  protein_g_provided: number;
+  protein_target_g: number;
+  protein_coverage_percent: number;
+  rationale: string;
+}
+
+export interface MultiCommodityAllocationResult {
+  id: number;
+  run_code: string;
+  solver_status: string;
+  used_ortools: boolean;
+  enforce_fefo: boolean;
+  total_available_kg: number;
+  total_allocated_kg: number;
+  total_demand_kg: number;
+  fairness_index: number;
+  category_totals_kg: Record<string, number>;
+  warnings: string[];
+  explanation_summary: string;
+  centre_outcomes: CentreNutritionalOutcome[];
+  commodity_lines: MultiCommodityLine[];
+  created_at: string;
+}
+
+export async function createMultiCommodityAllocationInApi(payload: {
+  resource_ids?: number[];
+  centre_ids?: number[];
+  min_kcal_per_family?: number;
+  min_protein_g_per_family?: number;
+  enforce_fefo?: boolean;
+  idempotency_key?: string;
+}): Promise<{ ok: boolean; result?: MultiCommodityAllocationResult; error?: string }> {
+  if (!getAuthToken()) {
+    return { ok: false, error: 'Not authenticated' };
+  }
+  try {
+    const res = await fetchWithTimeout(`${API_BASE_URL}/allocations/multicommodity`, {
+      method: 'POST',
+      headers: authHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify(payload),
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      return { ok: false, error: data.detail || `HTTP ${res.status}` };
+    }
+    return { ok: true, result: data as MultiCommodityAllocationResult };
+  } catch (err) {
+    return { ok: false, error: err instanceof Error ? err.message : 'Network error' };
+  }
+}
+
 export interface PulseCentreStatus {
   centre_id: number;
   centre_code: string;
@@ -811,9 +947,14 @@ export async function transitionPulseTransferInApi(
 }
 
 export async function downloadAnalyticsReport(
-  format: 'markdown' | 'json'
+  format: 'markdown' | 'json' | 'csv'
 ): Promise<{ ok: boolean; content?: string; filename: string; error?: string }> {
-  const filename = format === 'json' ? 'anna-setu-report.json' : 'anna-setu-report.md';
+  const filename =
+    format === 'json'
+      ? 'anna-setu-report.json'
+      : format === 'csv'
+      ? 'anna-setu-report.csv'
+      : 'anna-setu-report.md';
   if (!getAuthToken()) {
     return { ok: false, filename, error: 'Authentication required for live DB report.' };
   }

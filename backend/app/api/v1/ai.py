@@ -2,7 +2,8 @@
 
 import json
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
@@ -258,3 +259,88 @@ def send_chat_message(
             "created_at": assistant_msg.created_at.isoformat(),
         },
     }
+
+
+@router.post(
+    "/conversations/{conv_id}/stream",
+    dependencies=[Depends(rate_limit(max_requests=20, window_seconds=60))],
+)
+async def stream_chat_message(
+    conv_id: int,
+    payload: ChatMessageRequest,
+    request: Request,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(get_current_user),
+) -> StreamingResponse:
+    """Stream grounded AI response via Server-Sent Events (SSE) and persist conversation."""
+    conv = _get_owned_conversation(db, conv_id, current_user.id)
+    prior_msgs = (
+        db.query(AiMessage)
+        .filter(AiMessage.conversation_id == conv.id)
+        .order_by(AiMessage.id.desc())
+        .limit(6)
+        .all()
+    )
+    history = [{"role": m.role, "content": m.content} for m in reversed(prior_msgs)]
+
+    user_msg = AiMessage(
+        conversation_id=conv.id,
+        role="user",
+        content=payload.message.strip(),
+        used_gemini=False,
+    )
+    db.add(user_msg)
+    db.flush()
+
+    result = GeminiDecisionExplainer().explain(payload.message, db, history=history)
+    assistant_msg = AiMessage(
+        conversation_id=conv.id,
+        role="assistant",
+        content=result["answer"],
+        model_used=result["model"],
+        used_gemini=result["used_gemini"],
+        tokens_used=result["tokens_used"],
+        tools_called_json=json.dumps(result["tools_called"]),
+    )
+    db.add(assistant_msg)
+    record_audit_log(
+        db,
+        action="ai.chat_stream",
+        resource_type="ai_conversation",
+        resource_id=conv.id,
+        user_id=current_user.id,
+        details={"used_gemini": result["used_gemini"], "tokens_used": result["tokens_used"]},
+    )
+    db.commit()
+    db.refresh(assistant_msg)
+
+    async def event_generator():
+        words = str(assistant_msg.content).split(" ")
+        chunk_size = 6
+        for idx in range(0, len(words), chunk_size):
+            if await request.is_disconnected():
+                break
+            piece = " ".join(words[idx : idx + chunk_size])
+            if idx + chunk_size < len(words):
+                piece += " "
+            yield f"data: {json.dumps({'type': 'chunk', 'text': piece})}\n\n"
+        done_payload = {
+            "type": "done",
+            "assistant_message": {
+                "id": assistant_msg.id,
+                "role": "assistant",
+                "content": assistant_msg.content,
+                "model_used": assistant_msg.model_used,
+                "used_gemini": assistant_msg.used_gemini,
+                "tokens_used": assistant_msg.tokens_used,
+                "tools_called": result["tools_called"],
+                "created_at": assistant_msg.created_at.isoformat(),
+            },
+        }
+        yield f"data: {json.dumps(done_payload)}\n\n"
+
+    return StreamingResponse(
+        event_generator(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )

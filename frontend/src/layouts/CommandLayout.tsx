@@ -28,6 +28,7 @@ import {
 } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { CommandPalette } from '../components/CommandPalette';
+import { GlobalAiCopilotDrawer } from '../components/GlobalAiCopilotDrawer';
 import { usePreferences } from '../components/PreferencesProvider';
 import { useWalkthrough } from '../components/walkthrough/WalkthroughProvider';
 
@@ -132,6 +133,7 @@ export const CommandLayout: React.FC = () => {
     'Analytics & AI': true,
   });
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [copilotOpen, setCopilotOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [notifications, setNotifications] = useState([
     { id: 'n1', text: 'Brahmaputra Basin Hub flagged as critical shortage.', time: 'Just now' },
@@ -467,6 +469,16 @@ export const CommandLayout: React.FC = () => {
               )}
             </div>
 
+            <button
+              type="button"
+              onClick={() => setCopilotOpen(true)}
+              aria-label="Open AI Copilot"
+              className="btn-emerald hidden items-center gap-1.5 px-3 py-1.5 text-xs sm:inline-flex"
+            >
+              <Bot className="h-3.5 w-3.5" />
+              AI Copilot
+            </button>
+
             <span className="hidden items-center gap-1.5 rounded-full bg-[#DDF5EA] px-2.5 py-1 text-xs font-medium text-[#101B2D] xl:inline-flex">
               <Activity className="h-3.5 w-3.5 text-[#10A878]" aria-hidden="true" />
               Ready
@@ -480,6 +492,11 @@ export const CommandLayout: React.FC = () => {
       </div>
 
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      <GlobalAiCopilotDrawer
+        open={copilotOpen}
+        onClose={() => setCopilotOpen(false)}
+        currentPageTitle={meta.title}
+      />
     </div>
   );
 };

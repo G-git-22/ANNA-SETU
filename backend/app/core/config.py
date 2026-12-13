@@ -45,6 +45,7 @@ class Settings(BaseSettings):
     gemini_model: str = "gemini-2.5-flash"
     gemini_timeout_seconds: int = 25
     gemini_max_output_tokens: int = 1024
+    redis_url: str = ""
 
     @model_validator(mode="after")
     def validate_production_secrets(self) -> "Settings":

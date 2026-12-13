@@ -17,10 +17,12 @@ import { usePreferences } from '../components/PreferencesProvider';
 import { useToast } from '../components/ToastProvider';
 import {
   createAllocationRunInApi,
+  createMultiCommodityAllocationInApi,
   fetchAllocationRunsFromApi,
   fetchCentresFromApi,
   fetchResourcesFromApi,
   getAuthToken,
+  type MultiCommodityAllocationResult,
   type SavedAllocationRun,
 } from '../services/api';
 import { DEV_RELIEF_CENTRES, DEV_RESOURCE_INVENTORY } from '../utils/devData';
@@ -63,6 +65,14 @@ export const AllocationEnginePage: React.FC = () => {
   const [hasRun, setHasRun] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+
+  // Multi-commodity FEFO & nutritional optimization state
+  const [enforceFefo, setEnforceFefo] = useState(true);
+  const [minKcalPerFamily, setMinKcalPerFamily] = useState('12000');
+  const [minProteinPerFamily, setMinProteinPerFamily] = useState('300');
+  const [mcSubmitting, setMcSubmitting] = useState(false);
+  const [mcError, setMcError] = useState('');
+  const [mcResult, setMcResult] = useState<MultiCommodityAllocationResult | null>(null);
 
   useEffect(() => {
     if (!getAuthToken()) return;
@@ -181,6 +191,41 @@ export const AllocationEnginePage: React.FC = () => {
     { strategy: 'Proportional', fairness: resultsByStrategy.proportional.jainFairnessPercent },
     { strategy: 'Optimized Fair', fairness: resultsByStrategy['max-min'].jainFairnessPercent },
   ];
+
+  const handleRunMultiCommodity = async () => {
+    setMcError('');
+    if (!getAuthToken()) {
+      setMcError('Sign in with an active FastAPI session to run OR-Tools multi-commodity FEFO optimization against MySQL inventory.');
+      return;
+    }
+    const rIds = selectedResourceIds.map((id) => Number(id)).filter((n) => Number.isInteger(n) && n > 0);
+    const cIds = selectedCentreIds.map((id) => Number(id)).filter((n) => Number.isInteger(n) && n > 0);
+
+    setMcSubmitting(true);
+    const res = await createMultiCommodityAllocationInApi({
+      resource_ids: rIds.length > 0 ? rIds : undefined,
+      centre_ids: cIds.length > 0 ? cIds : undefined,
+      min_kcal_per_family: Math.max(0, Number(minKcalPerFamily) || 12000),
+      min_protein_g_per_family: Math.max(0, Number(minProteinPerFamily) || 300),
+      enforce_fefo: enforceFefo,
+      idempotency_key: `MCUI-${Date.now()}`,
+    });
+    setMcSubmitting(false);
+
+    if (!res.ok || !res.result) {
+      setMcError(res.error || 'Multi-commodity optimization failed.');
+      return;
+    }
+
+    setMcResult(res.result);
+    const [updatedRuns, updatedResources] = await Promise.all([
+      fetchAllocationRunsFromApi(),
+      fetchResourcesFromApi('fefo'),
+    ]);
+    if (updatedRuns) setSavedRuns(updatedRuns);
+    if (updatedResources) setResourcesSource(updatedResources);
+    showToast(`Multi-commodity FEFO run ${res.result.run_code} completed (${res.result.solver_status}).`);
+  };
 
   return (
     <div className="space-y-6">
@@ -541,6 +586,149 @@ export const AllocationEnginePage: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Multi-Commodity FEFO & Nutritional OR-Tools Engine */}
+      <div className="card-surface p-5 sm:p-6 space-y-5">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4 dark:border-[#26364C]">
+          <div>
+            <h3 className="text-base font-semibold text-[#17243A] dark:text-[#F1F5F9]">
+              Multi-Commodity FEFO &amp; Nutritional Optimization (OR-Tools CP-SAT)
+            </h3>
+            <p className="text-xs text-[#526176] dark:text-[#94A3B8]">
+              Dispatches near-expiry batches first (FEFO), balances Grains/Pulses/Oils nutrition, and links Ramanujan feasible kit counts.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={handleRunMultiCommodity}
+            disabled={mcSubmitting}
+            className="btn-emerald px-4 py-2 text-xs"
+          >
+            <Play className="h-3.5 w-3.5" />
+            {mcSubmitting ? 'Optimizing...' : 'Run Multi-Commodity FEFO'}
+          </button>
+        </div>
+
+        <div className="grid gap-4 sm:grid-cols-3">
+          <label className="flex items-center gap-2 rounded-xl border border-[#DFE5EC] p-3 text-xs font-medium text-[#17243A] dark:border-[#304158] dark:text-[#F1F5F9]">
+            <input
+              type="checkbox"
+              checked={enforceFefo}
+              onChange={(e) => setEnforceFefo(e.target.checked)}
+              className="h-4 w-4 accent-[#087F5B]"
+            />
+            Enforce FEFO Expiry Priority
+          </label>
+          <div>
+            <label className="block text-xs font-semibold text-[#526176] dark:text-[#94A3B8]">
+              Target kcal / Family
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={minKcalPerFamily}
+              onChange={(e) => setMinKcalPerFamily(e.target.value)}
+              className="input-field mt-1"
+            />
+          </div>
+          <div>
+            <label className="block text-xs font-semibold text-[#526176] dark:text-[#94A3B8]">
+              Target Protein (g) / Family
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={minProteinPerFamily}
+              onChange={(e) => setMinProteinPerFamily(e.target.value)}
+              className="input-field mt-1"
+            />
+          </div>
+        </div>
+
+        {mcError && <ErrorBanner message={mcError} />}
+
+        {mcResult && (
+          <div className="space-y-4">
+            <div className="rounded-xl border border-[#087F5B]/30 bg-[#E5F5EE] p-4 text-xs text-[#17243A] dark:border-[#42C99A]/30 dark:bg-[#183D35] dark:text-[#F1F5F9]">
+              <p className="font-semibold">{mcResult.explanation_summary}</p>
+              {mcResult.warnings.length > 0 && (
+                <ul className="mt-2 list-disc pl-4 text-amber-800 dark:text-amber-300">
+                  {mcResult.warnings.map((w, idx) => (
+                    <li key={idx}>{w}</li>
+                  ))}
+                </ul>
+              )}
+            </div>
+
+            <div className="overflow-x-auto">
+              <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#526176] dark:text-[#94A3B8]">
+                Centre Nutritional Coverage
+              </h4>
+              <table className="min-w-full divide-y divide-[#E9EDF2] text-left text-xs dark:divide-[#26364C]">
+                <thead>
+                  <tr className="text-[#526176] dark:text-[#94A3B8]">
+                    <th className="py-2 pr-3">Centre</th>
+                    <th className="py-2 pr-3">Allocated / Demand</th>
+                    <th className="py-2 pr-3">kcal %</th>
+                    <th className="py-2 pr-3">Protein %</th>
+                    <th className="py-2">Decision Rationale</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E9EDF2] dark:divide-[#26364C]">
+                  {mcResult.centre_outcomes.map((o) => (
+                    <tr key={o.centre_id}>
+                      <td className="py-2 pr-3 font-semibold">{o.centre_name}</td>
+                      <td className="py-2 pr-3">
+                        {o.allocated_kg.toLocaleString()} / {o.demand_kg.toLocaleString()} kg ({o.satisfaction_percent}%)
+                      </td>
+                      <td className="py-2 pr-3">{o.kcal_coverage_percent}%</td>
+                      <td className="py-2 pr-3">{o.protein_coverage_percent}%</td>
+                      <td className="py-2 text-[#526176] dark:text-[#C0CBD9]">{o.rationale}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="overflow-x-auto">
+              <h4 className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#526176] dark:text-[#94A3B8]">
+                FEFO Commodity Lines &amp; Ramanujan Packaging Configurations
+              </h4>
+              <table className="min-w-full divide-y divide-[#E9EDF2] text-left text-xs dark:divide-[#26364C]">
+                <thead>
+                  <tr className="text-[#526176] dark:text-[#94A3B8]">
+                    <th className="py-2 pr-3">Centre</th>
+                    <th className="py-2 pr-3">Batch (SKU)</th>
+                    <th className="py-2 pr-3">Expiry</th>
+                    <th className="py-2 pr-3">Allocated</th>
+                    <th className="py-2 pr-3">Ramanujan Configs</th>
+                    <th className="py-2">Kit Breakdown &amp; Rationale</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E9EDF2] dark:divide-[#26364C]">
+                  {mcResult.commodity_lines.map((ln, i) => (
+                    <tr key={`${ln.centre_id}-${ln.resource_id}-${i}`}>
+                      <td className="py-2 pr-3 font-medium">{ln.centre_code}</td>
+                      <td className="py-2 pr-3">
+                        {ln.item_name} <span className="font-mono text-[11px] text-slate-500">({ln.sku})</span>
+                      </td>
+                      <td className="py-2 pr-3">{ln.expiry_window_days}d</td>
+                      <td className="py-2 pr-3 font-semibold text-[#087F5B]">{ln.allocated_kg} kg</td>
+                      <td className="py-2 pr-3 font-mono">{ln.packaging_config_count}</td>
+                      <td className="py-2 text-[#526176] dark:text-[#C0CBD9]">
+                        {Object.entries(ln.sample_kit_breakdown)
+                          .map(([k, v]) => `${v}×${k}`)
+                          .join(' + ')}{' '}
+                        — {ln.rationale}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        )}
+      </div>
     </div>
   );
 };

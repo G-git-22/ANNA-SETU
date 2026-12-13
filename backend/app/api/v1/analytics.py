@@ -1,13 +1,15 @@
 """Analytics overview and downloadable report generation endpoints."""
 
+import csv
 from datetime import datetime, timezone
+import io
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
 from fastapi.responses import JSONResponse, PlainTextResponse
 from sqlalchemy.orm import Session, joinedload
 
-from app.core.security import get_current_user
+from app.core.security import apply_org_scope, get_current_user
 from app.database.session import get_db
 from app.models.domain import (
     Allocation,
@@ -22,17 +24,23 @@ from app.models.domain import (
 router = APIRouter(prefix="/analytics", tags=["Analytics & Reporting"])
 
 
-def _assemble_analytics_payload(db: Session) -> dict[str, object]:
-    centres = db.query(ReliefCentre).order_by(ReliefCentre.id.asc()).all()
-    demands = db.query(FamilyDemand).all()
-    resources = db.query(FoodResource).all()
+def _assemble_analytics_payload(db: Session, current_user: User) -> dict[str, object]:
+    centres = apply_org_scope(db.query(ReliefCentre), ReliefCentre, current_user).order_by(ReliefCentre.id.asc()).all()
+    centre_ids = [c.id for c in centres]
+    demands = db.query(FamilyDemand).filter(FamilyDemand.centre_id.in_(centre_ids)).all() if centre_ids else []
+    resources = apply_org_scope(db.query(FoodResource), FoodResource, current_user).all()
     runs = (
-        db.query(AllocationRun)
+        apply_org_scope(db.query(AllocationRun), AllocationRun, current_user)
         .options(joinedload(AllocationRun.allocations))
         .order_by(AllocationRun.id.asc())
         .all()
     )
-    scenarios = db.query(SimulationScenario).order_by(SimulationScenario.id.desc()).limit(10).all()
+    scenarios = (
+        apply_org_scope(db.query(SimulationScenario), SimulationScenario, current_user)
+        .order_by(SimulationScenario.id.desc())
+        .limit(10)
+        .all()
+    )
 
     latest_run = runs[-1] if runs else None
     alloc_by_centre = (
@@ -82,8 +90,10 @@ def _assemble_analytics_payload(db: Session) -> dict[str, object]:
             }
         )
 
-    total_supply_kg = sum(float(r.available_kg) for r in resources)
+    total_supply_kg = sum(float(r.available_kg) for r in resources if r.expiry_window_days > 0)
     total_reserved_kg = sum(float(r.reserved_kg) for r in resources)
+    expiring_soon_kg = sum(float(r.available_kg) for r in resources if 0 < r.expiry_window_days <= 30)
+    expired_kg = sum(float(r.available_kg) for r in resources if r.expiry_window_days <= 0)
 
     historical_trends = [
         {
@@ -116,6 +126,8 @@ def _assemble_analytics_payload(db: Session) -> dict[str, object]:
             "total_vulnerable_members": total_vulnerable,
             "total_supply_kg": round(total_supply_kg, 2),
             "total_reserved_kg": round(total_reserved_kg, 2),
+            "expiring_soon_kg": round(expiring_soon_kg, 2),
+            "expired_kg": round(expired_kg, 2),
             "total_demand_kg": round(total_demand_kg, 2),
             "total_allocated_kg": round(total_allocated_kg, 2),
             "total_unmet_kg": round(total_unmet_kg, 2),
@@ -133,20 +145,20 @@ def _assemble_analytics_payload(db: Session) -> dict[str, object]:
 @router.get("/overview")
 def get_analytics_overview(
     db: Session = Depends(get_db),
-    _: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ) -> dict[str, object]:
     """Return live analytics aggregated from MySQL operational tables."""
-    return _assemble_analytics_payload(db)
+    return _assemble_analytics_payload(db, current_user)
 
 
 @router.get("/report")
 def generate_report(
-    report_format: Literal["json", "markdown"] = Query(default="markdown", alias="format"),
+    report_format: Literal["json", "markdown", "csv"] = Query(default="markdown", alias="format"),
     db: Session = Depends(get_db),
-    _: User = Depends(get_current_user),
+    current_user: User = Depends(get_current_user),
 ):
     """Generate a downloadable humanitarian allocation report from actual DB records."""
-    data = _assemble_analytics_payload(db)
+    data = _assemble_analytics_payload(db, current_user)
     summary: dict[str, object] = data["summary"]  # type: ignore[assignment]
     centres: list[dict[str, object]] = data["centre_allocations"]  # type: ignore[assignment]
     scenarios: list[dict[str, object]] = data["scenario_comparisons"]  # type: ignore[assignment]
@@ -190,6 +202,40 @@ def generate_report(
         return JSONResponse(
             content=report_payload,
             headers={"Content-Disposition": 'attachment; filename="anna-setu-report.json"'},
+        )
+
+    if report_format == "csv":
+        buf = io.StringIO()
+        writer = csv.writer(buf)
+        writer.writerow([
+            "Centre Code",
+            "Centre Name",
+            "Region",
+            "Affected Families",
+            "Vulnerable Members",
+            "Demand (kg)",
+            "Allocated (kg)",
+            "Unmet (kg)",
+            "Satisfaction (%)",
+            "Status",
+        ])
+        for c in centres:
+            writer.writerow([
+                c["centre_code"],
+                c["centre_name"],
+                c["region"],
+                c["affected_families"],
+                c["vulnerable_members"],
+                c["demand_kg"],
+                c["allocated_kg"],
+                c["unmet_kg"],
+                c["satisfaction_percent"],
+                c["status"],
+            ])
+        return PlainTextResponse(
+            content=buf.getvalue(),
+            media_type="text/csv",
+            headers={"Content-Disposition": 'attachment; filename="anna-setu-report.csv"'},
         )
 
     lines = [

@@ -2,7 +2,7 @@
 
 from datetime import datetime
 from decimal import Decimal
-from typing import List, Literal
+from typing import Dict, List, Literal
 
 from pydantic import BaseModel, Field
 
@@ -75,6 +75,10 @@ class FoodResourceCreate(BaseModel):
     reserved_kg: Decimal = Field(default=Decimal("0"), ge=Decimal("0"))
     warehouse: str = Field(..., min_length=2, max_length=120)
     expiry_window_days: int = Field(default=180, ge=0)
+    kcal_per_kg: int = Field(default=3500, ge=0, le=10000)
+    protein_g_per_kg: int = Field(default=100, ge=0, le=1000)
+    package_sizes_csv: str = Field(default="1,2,5", min_length=1, max_length=64)
+    is_perishable: bool = Field(default=False)
 
 
 class StockAdjustmentRequest(BaseModel):
@@ -91,6 +95,10 @@ class FoodResourceResponse(BaseModel):
     reserved_kg: float
     warehouse: str
     expiry_window_days: int
+    kcal_per_kg: int = 3500
+    protein_g_per_kg: int = 100
+    package_sizes_csv: str = "1,2,5"
+    is_perishable: bool = False
     updated_at: datetime
 
 
@@ -128,6 +136,72 @@ class AllocationRunResponse(BaseModel):
     status: str
     created_at: datetime
     allocations: List[AllocationItemResponse]
+
+
+class MultiCommodityAllocationRequest(BaseModel):
+    resource_ids: List[int] | None = Field(
+        default=None,
+        description="Optional list of FoodResource IDs to include; defaults to all positive-stock batches",
+    )
+    centre_ids: List[int] | None = Field(
+        default=None,
+        description="Optional list of ReliefCentre IDs to include; defaults to all active centres with positive demand",
+    )
+    min_kcal_per_family: int = Field(default=12000, ge=0, le=100000)
+    min_protein_g_per_family: int = Field(default=300, ge=0, le=5000)
+    enforce_fefo: bool = Field(default=True)
+    idempotency_key: str | None = Field(default=None, min_length=4, max_length=48)
+
+
+class CommodityAllocationLineResponse(BaseModel):
+    centre_id: int
+    centre_code: str
+    centre_name: str
+    resource_id: int
+    sku: str
+    item_name: str
+    category: str
+    allocated_kg: float
+    expiry_window_days: int
+    kcal_provided: int
+    protein_g_provided: int
+    packaging_config_count: str
+    sample_kit_breakdown: Dict[str, int]
+    rationale: str
+
+
+class CentreNutritionalOutcomeResponse(BaseModel):
+    centre_id: int
+    centre_code: str
+    centre_name: str
+    demand_kg: float
+    allocated_kg: float
+    satisfaction_percent: float
+    kcal_provided: int
+    kcal_target: int
+    kcal_coverage_percent: float
+    protein_g_provided: int
+    protein_target_g: int
+    protein_coverage_percent: float
+    rationale: str
+
+
+class MultiCommodityAllocationResponse(BaseModel):
+    id: int
+    run_code: str
+    solver_status: str
+    used_ortools: bool
+    enforce_fefo: bool
+    total_available_kg: float
+    total_allocated_kg: float
+    total_demand_kg: float
+    fairness_index: float
+    category_totals_kg: Dict[str, int]
+    warnings: List[str]
+    explanation_summary: str
+    centre_outcomes: List[CentreNutritionalOutcomeResponse]
+    commodity_lines: List[CommodityAllocationLineResponse]
+    created_at: datetime
 
 
 class SimulationScenarioCreate(BaseModel):

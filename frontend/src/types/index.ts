@@ -34,6 +34,10 @@ export interface ResourceItem {
   reservedKg: number;
   warehouse: string;
   expiryWindowDays: number;
+  kcalPerKg?: number;
+  proteinGPerKg?: number;
+  packageSizesCsv?: string;
+  isPerishable?: boolean;
 }
 
 export interface AllocationActivity {
