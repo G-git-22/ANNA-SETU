@@ -11,6 +11,7 @@ import {
   Cpu,
   ShieldCheck,
 } from 'lucide-react';
+import { OpeningHeroSlideshow } from '../components/OpeningHeroSlideshow';
 import { useWalkthrough } from '../components/walkthrough/WalkthroughProvider';
 import { exactPartitionCount, generateSamplePartitions } from '../utils/math';
 
@@ -26,8 +27,14 @@ export const LandingPage: React.FC = () => {
 
   return (
     <div className="mesh-ivory-bg">
+      {/* 0. Opening Editorial Humanitarian Slides (Problem & Solution) */}
+      <OpeningHeroSlideshow />
+
       {/* 1 & 2. Immersive 3D Hero Section */}
-      <section className="subtle-grid-pattern border-b border-slate-200/80 bg-white/80 dark:border-slate-800 dark:bg-[#101B2D]">
+      <section
+        id="anna-setu-platform"
+        className="subtle-grid-pattern border-b border-slate-200/80 bg-white/80 dark:border-slate-800 dark:bg-[#101B2D]"
+      >
         <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-12 lg:px-8">
           <motion.div
             initial={{ opacity: 0, y: 14 }}
