@@ -1,0 +1,41 @@
+"""ORM model exports for Alembic metadata discovery."""
+
+from app.models.domain import (
+    AiConversation,
+    AiMessage,
+    Allocation,
+    AllocationRun,
+    AuditLog,
+    CentreOperationalEvent,
+    CentreOperationalState,
+    CentreTravelMatrix,
+    FamilyDemand,
+    FoodResource,
+    PartitionCalculationRecord,
+    RedistributionTransfer,
+    ReliefCentre,
+    Role,
+    SimulationScenario,
+    StockMovement,
+    User,
+)
+
+__all__ = [
+    "AiConversation",
+    "AiMessage",
+    "Allocation",
+    "AllocationRun",
+    "AuditLog",
+    "CentreOperationalEvent",
+    "CentreOperationalState",
+    "CentreTravelMatrix",
+    "FamilyDemand",
+    "FoodResource",
+    "PartitionCalculationRecord",
+    "RedistributionTransfer",
+    "ReliefCentre",
+    "Role",
+    "SimulationScenario",
+    "StockMovement",
+    "User",
+]
