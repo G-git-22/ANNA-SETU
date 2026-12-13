@@ -4,6 +4,7 @@ from collections import defaultdict, deque
 from datetime import datetime, timedelta, timezone
 import time
 from typing import Callable
+import uuid
 
 from argon2 import PasswordHasher
 from argon2.exceptions import VerifyMismatchError
@@ -45,6 +46,7 @@ def create_access_token(user_id: int, email: str, role: str) -> str:
         "sub": str(user_id),
         "email": email,
         "role": role,
+        "jti": uuid.uuid4().hex,
         "iat": int(now.timestamp()),
         "exp": int((now + timedelta(minutes=settings.access_token_expire_minutes)).timestamp()),
     }

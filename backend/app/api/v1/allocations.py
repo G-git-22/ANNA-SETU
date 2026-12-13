@@ -1,6 +1,7 @@
 """Transactional Food Allocation endpoints with stock and demand integrity checks."""
 
 from decimal import Decimal
+import threading
 from typing import Literal
 import uuid
 
@@ -26,6 +27,7 @@ from app.schemas.operations import (
 from app.services.audit import record_audit_log
 
 router = APIRouter(prefix="/allocations", tags=["Allocations"])
+_ALLOCATION_LOCK = threading.Lock()
 
 
 def _compute_jain_fairness(ratios: list[float]) -> float:
@@ -105,6 +107,15 @@ def create_allocation_run(
     current_user: User = Depends(require_roles("admin", "coordinator")),
 ) -> AllocationRunResponse:
     """Compute and persist a multi-table allocation run inside a database transaction."""
+    with _ALLOCATION_LOCK:
+        return _execute_allocation_run(payload, db, current_user)
+
+
+def _execute_allocation_run(
+    payload: AllocationRunCreate,
+    db: Session,
+    current_user: User,
+) -> AllocationRunResponse:
     if payload.idempotency_key:
         existing_run = (
             db.query(AllocationRun)

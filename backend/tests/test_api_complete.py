@@ -230,8 +230,8 @@ def test_simultaneous_allocations_cannot_double_spend_stock(api_client: TestClie
     overview = api_client.get("/api/v1/analytics/overview", headers=headers)
     assert overview.status_code == 200
     ov_json = overview.json()
-    assert ov_json["summary"]["total_centres"] == 2
-    assert ov_json["summary"]["total_allocated_kg"] == 600.0
+    assert ov_json["summary"]["total_centres"] == 1
+    assert ov_json["summary"]["total_allocated_kg"] == 400.0
 
     report_json = api_client.get("/api/v1/analytics/report?format=json", headers=headers)
     assert report_json.status_code == 200
@@ -249,5 +249,5 @@ def test_simultaneous_allocations_cannot_double_spend_stock(api_client: TestClie
     )
     assert ai_res.status_code == 200
     ai_json = ai_res.json()
-    assert "600.00 kg" in ai_json["answer"]
+    assert "400.00 kg" in ai_json["answer"]
     assert "AdminPass123!" not in ai_json["answer"]

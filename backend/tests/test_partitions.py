@@ -11,6 +11,7 @@ from app.mathematics.partitions import (
     hardy_ramanujan_approximation,
     verify_congruences_range,
 )
+from tests.test_api_complete import api_client  # noqa: F401
 
 
 def test_known_exact_partition_values() -> None:
@@ -72,28 +73,28 @@ def test_hardy_ramanujan_approximation_and_large_n_safety() -> None:
         hardy_ramanujan_approximation(0)
 
 
-def test_math_api_endpoints(client: TestClient) -> None:
-    p_res = client.post("/api/v1/math/partitions", json={"n": 100000, "include_sample_partitions": False})
+def test_math_api_endpoints(api_client: TestClient) -> None:  # noqa: F811
+    p_res = api_client.post("/api/v1/math/partitions", json={"n": 100000, "include_sample_partitions": False})
     assert p_res.status_code == 200
     p_json = p_res.json()
     assert p_json["overflowed_ieee754"] is True
     assert p_json["exact_feasible"] is False
 
-    pkg_res = client.post(
+    pkg_res = api_client.post(
         "/api/v1/math/packaging",
         json={"quantity_kg": 20, "allowed_sizes_kg": [1, 2, 5]},
     )
     assert pkg_res.status_code == 200
     assert pkg_res.json()["configuration_count"] == "29"
 
-    bad_res = client.post(
+    bad_res = api_client.post(
         "/api/v1/math/packaging",
         json={"quantity_kg": 20, "allowed_sizes_kg": []},
     )
     assert bad_res.status_code == 422
 
     # Structured configurations & impossible combination check
-    ok_kit = client.post(
+    ok_kit = api_client.post(
         "/api/v1/math/packaging",
         json={"quantity_kg": 20, "allowed_sizes_kg": [1, 2, 5], "available_inventory_kg": 20},
     )
@@ -101,7 +102,7 @@ def test_math_api_endpoints(client: TestClient) -> None:
     assert len(ok_kit.json()["structured_configurations"]) == 29
     assert all(k["feasible"] is True for k in ok_kit.json()["structured_configurations"])
 
-    impossible = client.post(
+    impossible = api_client.post(
         "/api/v1/math/packaging",
         json={"quantity_kg": 3, "allowed_sizes_kg": [2, 5]},
     )
