@@ -1,0 +1,110 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "name": "ANNA-SETU Video Theme",
+  "version": "1.0.0",
+  "product": "ANNA-SETU",
+  "tagline": "Mathematical intelligence. Human impact.",
+  "framingLine": "When food is limited, fairness shouldn’t be.",
+  "format": {
+    "width": 1920,
+    "height": 1080,
+    "fps": 30,
+    "safeMargins": { "x": 160, "y": 90 },
+    "titleSafeMargins": { "x": 160, "y": 130 }
+  },
+  "colors": {
+    "ground": "#F6F3EC",
+    "surface": "#FBF9F3",
+    "ink": "#183F34",
+    "brand": "#0C7A58",
+    "brandHover": "#096348",
+    "sage": "#DFEBCF",
+    "peach": "#F5DBC5",
+    "yellow": "#EFE6AD",
+    "blueWash": "#DCE8E9",
+    "secondaryText": "#53665B",
+    "mutedText": "#6A776A",
+    "border": "#CCD7C7",
+    "divider": "#E6ECE6",
+    "success": "#168653",
+    "warning": "#A96808",
+    "critical": "#C43D43",
+    "info": "#2563A6",
+    "darkBackground": "#183F34",
+    "darkText": "#F6F3EC",
+    "darkSecondaryText": "#C9D8CB"
+  },
+  "typography": {
+    "headline": { "family": "Inter", "weight": 400, "size": 86, "lineHeight": 1.12, "letterSpacing": -4 },
+    "editorial": { "family": "Fraunces", "weight": 400, "style": "italic" },
+    "body": { "family": "Inter", "weight": 400, "size": 34, "lineHeight": 1.4 },
+    "card": { "family": "Inter", "weight": 500, "size": 33 },
+    "label": { "family": "JetBrains Mono", "weight": 400, "size": 28, "letterSpacing": 1 },
+    "footer": { "family": "JetBrains Mono", "weight": 400, "size": 28 }
+  },
+  "layout": {
+    "header": { "left": 160, "top": 54, "logoWidth": 46, "chapterRight": 160 },
+    "kicker": { "left": 160, "top": 150 },
+    "headline": { "left": 156, "top": 205, "maxWidth": 1610 },
+    "explanation": { "left": 162, "top": 322, "maxWidth": 1590 },
+    "diagramStage": { "left": 160, "top": 450, "width": 1600, "height": 475 },
+    "footer": { "left": 160, "bottom": 62 }
+  },
+  "shapes": {
+    "cardRadius": 28,
+    "pillRadius": 60,
+    "parcelRadius": 16,
+    "borderWidth": 2,
+    "lineWidth": 3,
+    "parcelSize": 84
+  },
+  "motion": {
+    "controlFeedbackMs": 150,
+    "entranceMs": 520,
+    "staggerMs": 90,
+    "routeDrawMs": 850,
+    "objectMoveMs": 1100,
+    "chapterTransitionMs": 320,
+    "entranceEase": "expo.out",
+    "cameraEase": "power2.inOut",
+    "exitEase": "power3.in",
+    "ambientLoopSeconds": { "min": 6, "max": 10 },
+    "reducedMotion": "replace movement with opacity and static states"
+  },
+  "audio": {
+    "narration": false,
+    "musicVolume": 0.22,
+    "fadeInSeconds": 0.25,
+    "fadeOutSeconds": 1.1,
+    "sfxVolume": 0.2,
+    "style": "warm restrained music with sparse reveal accents",
+    "avoid": ["constant clicks", "strobe", "waveform graphics", "aggressive risers"]
+  },
+  "featureMetaphors": {
+    "Command Centre": "streams converge into one overview",
+    "Relief Pulse": "parcel travels surplus to shortage",
+    "Relief Centres": "nodes sort by priority",
+    "Family Demands": "needs become a readable queue",
+    "Resource Inventory": "first-expiring parcel moves first",
+    "Mathematical Lab": "weight splits into valid kits",
+    "Allocation Engine": "six steps produce comparable shares",
+    "Emergency Simulator": "sliders change coverage bars",
+    "Impact Analytics": "ring fills and trend line draws",
+    "AI Decision Assistant": "question connects to verified evidence",
+    "Reports": "decision branches into export formats",
+    "Settings": "toggle changes a preference state"
+  },
+  "truthAndSafety": {
+    "showLabelForConceptualData": true,
+    "conceptLabel": "ILLUSTRATIVE FEATURE EXPLANATION",
+    "neverShow": ["credentials", "database rows", "private records", "fake live dispatch", "invented performance metrics"],
+    "aiBoundary": "explain verified records; never fabricate a live answer",
+    "backendMutation": false
+  },
+  "sourceFiles": {
+    "designGuide": "ANNA-SETU-VIDEO-DESIGN.md",
+    "websiteTokens": "frontend/src/index.css",
+    "videoSource": "brag-output-2026-12-15-011244/composition/",
+    "editableGenerator": "brag-output-2026-12-15-011244/build-film.py"
+  }
+}
