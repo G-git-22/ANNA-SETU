@@ -1,82 +1,21 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowRight, Bot, Cpu, Database, FileCheck2 } from 'lucide-react';
+import { ArrowRight, Bot, Database, FlaskConical, Scale } from 'lucide-react';
+import { FoodAllocationStory } from '../components/FoodAllocationStory';
+import { HarvestIllustration } from '../components/HarvestIllustration';
+import { Reveal } from '../components/Reveal';
 
 const STEPS = [
-  {
-    step: '01',
-    icon: Database,
-    title: 'Ingest Relief Centre & Inventory Data',
-    desc: 'Field coordinators register relief centres, affected family counts, vulnerability weights, and verified warehouse food stocks.',
-  },
-  {
-    step: '02',
-    icon: Cpu,
-    title: 'Partition & Optimize Ration Splits',
-    desc: 'The mathematical engine models discrete ration-unit partitions and solves for equitable distribution using dynamic programming and OR-Tools.',
-  },
-  {
-    step: '03',
-    icon: FileCheck2,
-    title: 'Stress-Test with Emergency Simulator',
-    desc: 'Planners simulate supply shortages or sudden displacement surges to verify resilience before approving dispatch.',
-  },
-  {
-    step: '04',
-    icon: Bot,
-    title: 'Explain & Audit with Gemini AI',
-    desc: 'AI Decision Assistant summarizes why each centre received its exact share, making decisions transparent to communities and auditors.',
-  },
+  { icon: Database, title: 'Start with the real picture.', label: 'VERIFY', desc: 'Field coordinators register relief centres, affected families, vulnerability weights, and verified warehouse food stocks. Good decisions begin with trustworthy inputs.', detail: 'Relief centres + family demand + available inventory', to: '/relief-centres', action: 'Explore relief centres', tone: 'sage' },
+  { icon: Scale, title: 'Find a share that makes sense.', label: 'MODEL & ALLOCATE', desc: 'Model discrete ration-unit partitions, then compare equitable allocation strategies. The optimization engine uses demand and priority weights to balance scarce resources.', detail: 'Partition modeling + dynamic programming + OR-Tools', to: '/allocation-engine', action: 'Try the Allocation Engine', tone: 'peach' },
+  { icon: FlaskConical, title: 'Ask “what if” before it happens.', label: 'STRESS-TEST', desc: 'Simulate a supply shortage or a sudden displacement surge. Understand the trade-offs and check the resilience of your plan before approving dispatch.', detail: 'Supply shocks + demand surges + scenario comparisons', to: '/emergency-simulator', action: 'Open Emergency Simulator', tone: 'yellow' },
+  { icon: Bot, title: 'Make every decision explainable.', label: 'EXPLAIN & AUDIT', desc: 'The Gemini AI Decision Assistant explains why each centre received its share using verified backend records. Review the outcome and export an audit trail.', detail: 'Verified records + plain-language explanations + reports', to: '/ai-assistant', action: 'Meet the AI Assistant', tone: 'blue' },
 ];
 
-export const HowItWorksPage: React.FC = () => {
-  return (
-    <div className="mx-auto max-w-5xl px-4 py-12 sm:px-6 lg:px-8">
-      <div className="max-w-3xl">
-        <p className="text-xs font-semibold uppercase tracking-wider text-[#0F8A5F]">
-          Operational Workflow
-        </p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#0F2744]">
-          How ANNA-SETU Works
-        </h1>
-        <p className="mt-3 text-base text-slate-600">
-          A four-stage pipeline from raw field demand to verified, fair food dispatch.
-        </p>
-      </div>
-
-      <div className="mt-10 space-y-5">
-        {STEPS.map((item) => {
-          const Icon = item.icon;
-          return (
-            <div
-              key={item.step}
-              className="card-surface flex flex-col gap-4 p-6 sm:flex-row sm:items-start"
-            >
-              <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-[#0F2744] text-sm font-bold text-white">
-                {item.step}
-              </div>
-              <div className="flex-1">
-                <div className="flex items-center gap-2">
-                  <Icon className="h-4 w-4 text-[#0F8A5F]" aria-hidden="true" />
-                  <h2 className="text-lg font-semibold text-[#0F2744]">{item.title}</h2>
-                </div>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-600">
-                  {item.desc}
-                </p>
-              </div>
-            </div>
-          );
-        })}
-      </div>
-
-      <div className="mt-10 flex flex-wrap gap-3">
-        <Link to="/allocation-engine" className="btn-primary">
-          Try the Allocation Engine <ArrowRight className="h-4 w-4" />
-        </Link>
-        <Link to="/mathematics" className="btn-secondary">
-          Read Mathematical Foundation
-        </Link>
-      </div>
-    </div>
-  );
-};
+export const HowItWorksPage: React.FC = () => <div className="marketing-page how-page">
+  <section className="how-intro"><Reveal><Link className="announcement-pill" to="/mathematics"><span>THE METHOD</span> Compassion, with a calculation <ArrowRight size={13}/></Link><h1>From what we have.<br/><em>To where it’s needed.</em></h1><p className="hero-description">A four-stage journey from field demand to a fairer food dispatch.<br className="hidden sm:block"/> One clear process. A human reason behind every step.</p></Reveal><HarvestIllustration className="how-harvest"/></section>
+  <section className="story-section"><Reveal><FoodAllocationStory guided/></Reveal></section>
+  <section className="marketing-section workflow-section"><Reveal className="section-heading"><p className="page-kicker">THE OPERATIONAL WORKFLOW</p><h2>Thoughtful at every step.<br/><em>Accountable at every turn.</em></h2></Reveal><div className="workflow-list">{STEPS.map((s,i)=><Reveal key={s.label}><article className={`workflow-step tone-${s.tone}`}><div className="workflow-visual"><span className="workflow-step-number">0{i+1}</span><div className="workflow-symbol"><s.icon size={76} strokeWidth={1}/><span className="workflow-orbit"/></div><span className="card-caption">{s.label}</span></div><div className="workflow-copy"><p className="page-kicker">STEP 0{i+1} / {s.label}</p><h3>{s.title}</h3><p>{s.desc}</p><div className="workflow-detail">{s.detail}</div><Link to={s.to} className="text-link">{s.action}<ArrowRight size={16}/></Link></div></article></Reveal>)}</div></section>
+  <section className="workflow-principle marketing-section"><Reveal><Scale size={34} strokeWidth={1.2}/><h2>Fairness isn’t always<br/><em>an equal number.</em></h2><p>Centres have different needs. In the demo above, proportional allocation gives each centre the same percentage of its demand. The operational engine lets you compare other strategies and account for vulnerability weights.</p><Link to="/mathematics" className="text-link">Read the mathematical foundation <ArrowRight size={16}/></Link></Reveal></section>
+  <section className="closing-section"><HarvestIllustration className="closing-harvest"/><Reveal><p className="page-kicker">PUT THE PROCESS TO WORK</p><h2>A clearer plan.<br/><em>A fairer starting point.</em></h2><div className="hero-actions"><Link to="/allocation-engine" className="btn-primary">Try the Allocation Engine <ArrowRight size={16}/></Link><Link to="/command-centre" className="btn-secondary">Open Command Centre</Link></div></Reveal></section>
+</div>;

@@ -40,3 +40,15 @@ pnpm-debug.log*
 *.swo
 .DS_Store
 Thumbs.db
+
+# Local video experiments and renderer caches
+/brag-output/
+/brag-output-2026-12-15-004325/
+**/.hyperframes/
+**/.thumbnails/
+**/.waveform-cache/
+/brag-output-2026-12-15-011244/review/
+/brag-output-2026-12-15-011244/*report.json
+/brag-output-2026-12-15-011244/doctor.json
+/brag-output-2026-12-15-011244/preview.json
+/lint.json

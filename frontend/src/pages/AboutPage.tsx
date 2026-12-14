@@ -9,8 +9,8 @@ export const AboutPage: React.FC = () => {
         <p className="text-xs font-semibold uppercase tracking-wider text-[#0F8A5F]">
           About ANNA-SETU
         </p>
-        <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#0F2744]">
-          Bridging Humanitarian Compassion with Mathematical Rigor
+        <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#0F2744] dark:text-white">
+          Human care. Mathematical clarity.
         </h1>
         <p className="mt-4 text-base leading-relaxed text-slate-600">
           In disaster-relief operations, food supplies rarely match immediate demand.
@@ -50,8 +50,8 @@ export const AboutPage: React.FC = () => {
               <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#0F8A5F]/10 text-[#0F8A5F]">
                 <Icon className="h-5 w-5" aria-hidden="true" />
               </div>
-              <h2 className="mt-4 text-lg font-semibold text-[#0F2744]">{card.title}</h2>
-              <p className="mt-2 text-sm leading-relaxed text-slate-600">{card.body}</p>
+              <h2 className="mt-4 text-lg font-semibold text-[#0F2744] dark:text-white">{card.title}</h2>
+              <p className="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-300">{card.body}</p>
             </div>
           );
         })}

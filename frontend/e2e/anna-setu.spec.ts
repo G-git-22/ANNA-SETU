@@ -1,32 +1,24 @@
 import { test, expect } from '@playwright/test';
 
 test.describe('ANNA-SETU End-to-End Critical Workflows', () => {
-  test('navigates public landing, opening slides, math lab, allocation engine, and copilot', async ({
+  test('navigates the allocation story, math lab, allocation engine, and copilot', async ({
     page,
   }) => {
     await page.setViewportSize({ width: 1440, height: 900 });
     await page.goto('/');
     await expect(
       page.getByRole('heading', {
-        name: 'WHAT IF THE FOOD WE HAVE COULD REACH EVERYONE WHO NEEDS IT?',
+        name: /When food is limited, fairness shouldn’t be/,
       })
     ).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Discover the Mission' })).toBeVisible();
-
-    // Verify Slide 1 image loaded without error
-    const img1Loaded = await page
-      .locator('img[src="/images/hero-slide-1.jpg"]')
-      .evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0);
-    expect(img1Loaded).toBe(true);
-
-    // Switch to Slide 2
-    await page.getByRole('button', { name: 'Next slide' }).click();
-    await expect(
-      page.getByRole('heading', {
-        name: 'WHAT IF MATHEMATICS COULD MAKE HUMANITARIAN AID FAIRER?',
-      })
-    ).toBeVisible();
-    await expect(page.getByRole('link', { name: 'Enter Command Centre' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Explore ANNA-SETU', exact: true })).toBeVisible();
+    const stock = page.getByRole('slider', { name: 'Available food stock in kilograms' });
+    await stock.fill('600');
+    await expect(page.locator('.story-coverage strong')).toHaveText('100%');
+    await stock.fill('0');
+    await expect(page.locator('.story-coverage strong')).toHaveText('0%');
+    await page.getByRole('button', { name: 'Reset story' }).click();
+    await expect(stock).toHaveValue('360');
 
     // Check mobile viewport (375px) has no horizontal overflow
     await page.setViewportSize({ width: 375, height: 812 });

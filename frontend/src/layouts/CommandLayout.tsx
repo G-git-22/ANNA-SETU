@@ -162,6 +162,7 @@ export const CommandLayout: React.FC = () => {
 
   useEffect(() => {
     setRecentPaths((prev) => [location.pathname, ...prev.filter((p) => p !== location.pathname)].slice(0, 4));
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }, [location.pathname]);
 
   useEffect(() => {
@@ -188,7 +189,7 @@ export const CommandLayout: React.FC = () => {
   const SidebarContent = (isMobileDrawer: boolean) => {
     const compact = collapsed && !isMobileDrawer;
     return (
-      <div className="flex h-full flex-col bg-[#101B2D] text-slate-200">
+      <div className="workspace-sidebar flex h-full flex-col bg-[var(--sidebar)] text-slate-200">
         <div className="flex items-center justify-between border-b border-white/10 px-4 py-4">
           <Link to="/" onClick={() => setSidebarOpen(false)}>
             <BrandLogo compact={compact} darkText={false} />
@@ -268,9 +269,9 @@ export const CommandLayout: React.FC = () => {
                             title={compact ? item.label : undefined}
                             onClick={() => setSidebarOpen(false)}
                             className={({ isActive }) =>
-                              `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-all ${
+                              `flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-colors ${
                                 isActive
-                                  ? 'bg-[#10A878] text-white shadow-sm'
+                                  ? 'bg-white/10 text-white shadow-[inset_3px_0_0_#42C99A]'
                                   : 'text-slate-300 hover:bg-white/10 hover:text-white'
                               } ${compact ? 'justify-center' : ''}`
                             }
@@ -324,7 +325,7 @@ export const CommandLayout: React.FC = () => {
   };
 
   return (
-    <div className="flex min-h-screen bg-[#F8F8F3] text-[#101B2D] dark:bg-[#0B1320] dark:text-slate-100">
+    <div className="workspace-shell flex min-h-screen bg-[var(--bg-main)] text-[var(--text-primary)]">
       <aside
         className={`hidden shrink-0 transition-all duration-200 lg:fixed lg:inset-y-0 lg:block ${
           collapsed ? 'w-20' : 'w-64'
@@ -349,7 +350,7 @@ export const CommandLayout: React.FC = () => {
           collapsed ? 'lg:pl-20' : 'lg:pl-64'
         }`}
       >
-        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-4 py-3 backdrop-blur dark:border-slate-700/70 dark:bg-[#17243A]/90 sm:px-6 lg:px-8">
+        <header className="sticky top-0 z-30 flex items-center justify-between gap-3 border-b border-[var(--border-primary)] bg-[var(--surface-primary)]/95 px-4 py-3 backdrop-blur sm:px-6 lg:px-8">
           <div className="flex min-w-0 items-center gap-3">
             <button
               type="button"
@@ -368,7 +369,7 @@ export const CommandLayout: React.FC = () => {
                 <span className="truncate text-slate-600 dark:text-slate-300">{meta.title}</span>
               </div>
               <div className="flex items-center gap-2">
-                <h1 className="truncate text-base font-bold text-[#101B2D] dark:text-white sm:text-lg">
+                <h1 className="truncate text-base font-bold text-[var(--text-primary)] sm:text-lg">
                   {meta.title}
                 </h1>
                 <button
@@ -384,6 +385,9 @@ export const CommandLayout: React.FC = () => {
                   />
                 </button>
               </div>
+              <p className="mt-0.5 hidden truncate text-xs text-[var(--text-muted)] sm:block">
+                {meta.subtitle}
+              </p>
             </div>
           </div>
 
@@ -486,7 +490,7 @@ export const CommandLayout: React.FC = () => {
           </div>
         </header>
 
-        <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <main key={location.pathname} className="workspace-main mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           <Outlet />
         </main>
       </div>

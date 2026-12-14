@@ -26,27 +26,27 @@ export const StatCard: React.FC<StatCardProps> = ({
   loading = false,
 }) => {
   return (
-    <div className="card-surface p-5 transition-shadow hover:shadow-elevated">
+    <div className="stat-card card-surface p-5">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
-          <p className="truncate text-xs font-semibold uppercase tracking-wider text-[#526176] dark:text-[#94A3B8]">
+          <p className="text-[10px] font-semibold uppercase leading-relaxed tracking-[0.1em] text-[var(--text-secondary)]">
             {title}
           </p>
           {loading ? (
             <div className="shimmer-skeleton mt-2 h-8 w-24 rounded" />
           ) : (
-            <p className="mt-1.5 text-2xl font-bold tracking-tight text-[#17243A] dark:text-[#F1F5F9]">
+            <p className="mt-2 text-[1.9rem] font-normal leading-none tracking-tight text-[var(--text-primary)]">
               {value}
             </p>
           )}
           {subtitle && (
-            <p className="mt-1 truncate text-xs text-[#526176] dark:text-[#C0CBD9]">
+            <p className="mt-2 text-xs leading-relaxed text-[var(--text-secondary)]">
               {subtitle}
             </p>
           )}
         </div>
         <div
-          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg ${ACCENT_CLASSES[accent]}`}
+          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${ACCENT_CLASSES[accent]}`}
         >
           <Icon className="h-5 w-5" aria-hidden="true" />
         </div>

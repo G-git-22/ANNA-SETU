@@ -33,7 +33,7 @@ export const ImpactUseCasesPage: React.FC = () => {
           Real-World Applications
         </p>
         <h1 className="mt-2 text-3xl font-bold tracking-tight text-[#0F2744]">
-          Impact &amp; Humanitarian Use Cases
+          Where better decisions reach further.
         </h1>
         <p className="mt-3 text-base leading-relaxed text-slate-600">
           Designed for high-accountability relief operations where every kilogram of food

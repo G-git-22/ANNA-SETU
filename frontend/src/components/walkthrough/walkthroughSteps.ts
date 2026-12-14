@@ -12,7 +12,7 @@ export const WALKTHROUGH_BY_PATH: Record<string, { name: string; steps: TourStep
         target: '[data-tour="landing-hero"]',
         title: 'Humanitarian Distribution Network',
         description:
-          'This interactive 3D network visualizes how limited food reserves travel from central depots to relief centres in need.',
+          'Move the stock slider to see food travel from a central warehouse to three relief centres. Compare their shares and the percentage of demand covered in this illustrative scenario.',
       },
       {
         target: '[data-tour="landing-cta"]',

@@ -174,70 +174,74 @@ export const CommandCentrePage: React.FC = () => {
 
       {/* Overview Metrics */}
       {widgets.kpis && (
-      <div data-tour="cc-kpis" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatCard
-          title="Available Food Supply"
-          value={<AnimatedCounter value={availableResourcesKg} suffix=" kg" />}
-          subtitle="Verified warehouse stock"
-          icon={Boxes}
-          accent="emerald"
-        />
-        <StatCard
-          title="Total Demand"
-          value={<AnimatedCounter value={totalDemandKg} suffix=" kg" />}
-          subtitle={`${allocatedKg.toLocaleString()} kg allocated`}
-          icon={Scale}
-          accent="navy"
-        />
-        <StatCard
-          title="Relief Centres"
-          value={<AnimatedCounter value={totalCentres} />}
-          subtitle={`${criticalCentres.length} critical alerts`}
-          icon={Building2}
-          accent="navy"
-        />
-        <StatCard
-          title="Affected Families"
-          value={<AnimatedCounter value={totalFamilies} />}
-          subtitle="Across active relief zones"
-          icon={Users}
-          accent="navy"
-        />
-        <StatCard
-          title="Vulnerable Members"
-          value={<AnimatedCounter value={vulnerableFamilies} />}
-          subtitle="Priority nutrition tracking"
-          icon={HeartHandshake}
-          accent="emerald"
-        />
-        <StatCard
-          title="Resource Utilization"
-          value={<AnimatedCounter value={utilizationPct} suffix="%" />}
-          subtitle="Allocated vs. available pool"
-          icon={Gauge}
-          accent="emerald"
-        />
-        <StatCard
-          title="Unmet Demand"
-          value={<AnimatedCounter value={unmetDemandKg} suffix=" kg" />}
-          subtitle="Queued for next dispatch"
-          icon={AlertTriangle}
-          accent="amber"
-        />
-        <div className="card-surface flex flex-col justify-between p-5">
-          <div className="flex items-center justify-between">
-            <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-              Fairness Index
-            </span>
-            <HelpTooltip
-              title="Jain's Fairness Index"
-              description="Measures equity across relief centres from 0% to 100%, where 100% means equal satisfaction ratio across all communities."
-            />
+      <div data-tour="cc-kpis" className="space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard
+            title="Available Food Supply"
+            value={<AnimatedCounter value={availableResourcesKg} suffix=" kg" />}
+            subtitle="Verified warehouse stock"
+            icon={Boxes}
+            accent="emerald"
+          />
+          <StatCard
+            title="Total Demand"
+            value={<AnimatedCounter value={totalDemandKg} suffix=" kg" />}
+            subtitle={`${allocatedKg.toLocaleString()} kg allocated`}
+            icon={Scale}
+            accent="navy"
+          />
+          <StatCard
+            title="Unmet Demand"
+            value={<AnimatedCounter value={unmetDemandKg} suffix=" kg" />}
+            subtitle="Queued for next dispatch"
+            icon={AlertTriangle}
+            accent="amber"
+          />
+          <div className="card-surface flex flex-col justify-between p-5">
+            <div className="flex items-center justify-between">
+              <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-slate-500">
+                Fairness Index
+              </span>
+              <HelpTooltip
+                title="Jain's Fairness Index"
+                description="Measures equity across relief centres from 0% to 100%, where 100% means equal satisfaction ratio across all communities."
+              />
+            </div>
+            <p className="mt-2 text-[1.7rem] font-bold leading-none text-[#0F8A5F]">
+              <AnimatedCounter value={94.1} decimals={1} suffix="%" />
+            </p>
+            <p className="mt-2 text-xs text-slate-500">Weighted Max-Min equity</p>
           </div>
-          <p className="mt-1.5 text-2xl font-bold text-[#0F8A5F]">
-            <AnimatedCounter value={94.1} decimals={1} suffix="%" />
-          </p>
-          <p className="mt-1 text-xs text-slate-500">Weighted Max-Min equity</p>
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <StatCard
+            title="Relief Centres"
+            value={<AnimatedCounter value={totalCentres} />}
+            subtitle={`${criticalCentres.length} critical alerts`}
+            icon={Building2}
+            accent="navy"
+          />
+          <StatCard
+            title="Affected Families"
+            value={<AnimatedCounter value={totalFamilies} />}
+            subtitle="Across active relief zones"
+            icon={Users}
+            accent="navy"
+          />
+          <StatCard
+            title="Vulnerable Members"
+            value={<AnimatedCounter value={vulnerableFamilies} />}
+            subtitle="Priority nutrition tracking"
+            icon={HeartHandshake}
+            accent="emerald"
+          />
+          <StatCard
+            title="Resource Utilization"
+            value={<AnimatedCounter value={utilizationPct} suffix="%" />}
+            subtitle="Allocated vs. available pool"
+            icon={Gauge}
+            accent="emerald"
+          />
         </div>
       </div>
       )}
@@ -263,7 +267,7 @@ export const CommandCentrePage: React.FC = () => {
         <div className="card-surface p-5 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h2 className="text-base font-semibold text-[#0F2744]">
+              <h2 className="text-base font-semibold text-[#0F2744] dark:text-white">
                 Supply Allocation vs. Centre Demand (kg)
               </h2>
               <p className="text-xs text-slate-500">
@@ -298,7 +302,7 @@ export const CommandCentrePage: React.FC = () => {
 
         <div className="card-surface p-5 lg:col-span-5">
           <div className="flex items-center justify-between">
-            <h2 className="text-base font-semibold text-[#0F2744]">
+            <h2 className="text-base font-semibold text-[#0F2744] dark:text-white">
               Recent Allocation Activity
             </h2>
             <CheckCircle2 className="h-4 w-4 text-[#0F8A5F]" aria-hidden="true" />
@@ -307,7 +311,7 @@ export const CommandCentrePage: React.FC = () => {
             {DEV_RECENT_ACTIVITIES.map((act) => (
               <div key={act.id} className="flex items-start justify-between gap-3 py-3">
                 <div className="min-w-0">
-                  <p className="truncate text-sm font-semibold text-[#0F2744]">
+                  <p className="truncate text-sm font-semibold text-[#0F2744] dark:text-white">
                     {act.centreName}
                   </p>
                   <p className="mt-0.5 text-xs text-slate-500">

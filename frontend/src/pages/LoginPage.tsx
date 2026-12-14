@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { Lock, ShieldCheck } from 'lucide-react';
 import { ErrorBanner } from '../components/Feedback';
 import { loginWithApi } from '../services/api';
+import { HarvestIllustration } from '../components/HarvestIllustration';
 
 export const LoginPage: React.FC = () => {
   const navigate = useNavigate();
@@ -62,14 +63,33 @@ export const LoginPage: React.FC = () => {
   };
 
   return (
-    <div className="mx-auto flex max-w-md px-4 py-14 sm:px-6">
+    <div className="operator-login mx-auto grid max-w-5xl gap-6 px-4 py-12 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:py-16">
+      <aside className="operator-story relative hidden overflow-hidden rounded-2xl bg-[var(--sidebar)] p-8 text-white lg:flex lg:flex-col lg:justify-between">
+        <div>
+          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-emerald-300">
+            Operator access
+          </p>
+          <h2 className="mt-4 text-4xl font-normal tracking-tight">
+            A place for the people who make relief happen.
+          </h2>
+          <p className="mt-4 text-sm leading-relaxed text-slate-300">
+            Field coordinators, analysts, and administrators use the same workspace for relief centres, inventory, allocation, and audit reports.
+          </p>
+        </div>
+        <HarvestIllustration className="mx-auto my-7 w-44 text-white/70"/>
+        <ul className="relative mt-10 space-y-3 text-sm text-slate-200">
+          <li>Relief centre and family demand records</li>
+          <li>Allocation engine and emergency simulation</li>
+          <li>Reports for operational review</li>
+        </ul>
+      </aside>
       <div className="card-surface w-full p-6 sm:p-8">
         <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#0F2744] text-white">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-[#0F2744] text-white">
             <Lock className="h-5 w-5 text-[#10B981]" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="text-xl font-bold text-[#0F2744]">Secure Operator Login</h1>
+            <h1 className="text-xl font-bold text-[#0F2744] dark:text-white">Secure Operator Login</h1>
             <p className="text-xs text-slate-500">ANNA-SETU Humanitarian Operations</p>
           </div>
         </div>

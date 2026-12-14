@@ -1,0 +1,5 @@
+# Hyperframes composition brief
+Objective: explain what every core ANNA-SETU feature does through a connected product launch motion-graphics film. User explicitly rejects screen tours.
+Output: composition/ → brag.mp4, 40s, 1920×1080, 30fps. No narration. Original source logo and feature names satisfy source-material requirement.
+LOOK, source grounding, storyboard, exact copy and audio direction: brag-plan.md.
+Use one editable sub-composition per feature chapter. Deterministic GSAP timelines, local fonts/music/runtime. The installed chart-story registry primitive supplies baseline-growing bars, drawn-line and progress geometry; adapt to brand and conceptual labels, without fabricated performance statistics. Purposeful transitions follow the food parcel motif. Alternate forest/cream and vary graphic grammar. Audit text layout and contrast, inspect settled frames of every scene, preview then render because user requests the video. Keep backend, credentials, configuration and app ports untouched.

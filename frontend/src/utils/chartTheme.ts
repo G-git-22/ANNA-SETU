@@ -5,11 +5,11 @@
 export function getChartPalette(resolvedTheme: 'light' | 'dark') {
   const isDark = resolvedTheme === 'dark';
   return {
-    grid: isDark ? '#26364C' : '#E9EDF2',
-    axisText: isDark ? '#C0CBD9' : '#526176',
-    tooltipBg: isDark ? '#1D2C43' : '#FFFFFF',
-    tooltipBorder: isDark ? '#304158' : '#DFE5EC',
-    tooltipText: isDark ? '#F1F5F9' : '#17243A',
+    grid: isDark ? '#26364C' : '#DFE5D9',
+    axisText: isDark ? '#C0CBD9' : '#53665B',
+    tooltipBg: isDark ? '#1D2C43' : '#FBF9F3',
+    tooltipBorder: isDark ? '#304158' : '#CCD7C7',
+    tooltipText: isDark ? '#F1F5F9' : '#183F34',
     // Semantic series colours
     allocated: isDark ? '#42C99A' : '#087F5B',
     supply: isDark ? '#4CCB8A' : '#168653',

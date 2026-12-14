@@ -1,276 +1,57 @@
-import React, { Suspense, lazy, useState } from 'react';
+import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import {
-  ArrowRight,
-  BarChart3,
-  Bot,
-  Calculator,
-  CheckCircle2,
-  Compass,
-  Cpu,
-  ShieldCheck,
-} from 'lucide-react';
-import { OpeningHeroSlideshow } from '../components/OpeningHeroSlideshow';
+import { ArrowDown, ArrowRight, Boxes, ChartNoAxesCombined, Compass, HeartHandshake, Scale, ShieldCheck, Sparkles } from 'lucide-react';
+import { motion, useReducedMotion } from 'framer-motion';
+import { FoodAllocationStory } from '../components/FoodAllocationStory';
+import { HarvestIllustration } from '../components/HarvestIllustration';
+import { Reveal } from '../components/Reveal';
 import { useWalkthrough } from '../components/walkthrough/WalkthroughProvider';
+import { usePreferences } from '../components/PreferencesProvider';
 import { exactPartitionCount, generateSamplePartitions } from '../utils/math';
 
-const HeroGlobe3D = lazy(() =>
-  import('../components/three/HeroGlobe3D').then((m) => ({ default: m.HeroGlobe3D }))
-);
+const MODULES = [
+  { n: '01', title: 'Mathematical Lab', desc: 'Explore exact partitions, Ramanujan congruences, and the possibilities inside every ration.', to: '/math-lab', icon: Boxes, tone: 'sage' },
+  { n: '02', title: 'Allocation Engine', desc: 'Balance scarce stock across real needs. Compare strategies and understand every split.', to: '/allocation-engine', icon: Scale, tone: 'peach' },
+  { n: '03', title: 'Emergency Simulator', desc: 'What if supply falls? What if demand surges? Test your response before a convoy leaves.', to: '/emergency-simulator', icon: ShieldCheck, tone: 'yellow' },
+  { n: '04', title: 'Analytics and AI', desc: 'See fairness trends, inspect audit reports, and explain decisions from verified records.', to: '/impact-analytics', icon: ChartNoAxesCombined, tone: 'blue' },
+];
 
 export const LandingPage: React.FC = () => {
   const { startTour } = useWalkthrough();
+  const { reducedMotion } = usePreferences();
+  const systemReduced = useReducedMotion();
   const [demoN, setDemoN] = useState(6);
-  const demoCount = exactPartitionCount(demoN).toString();
-  const demoParts = generateSamplePartitions(demoN, 6);
-
-  return (
-    <div className="mesh-ivory-bg">
-      {/* 0. Opening Editorial Humanitarian Slides (Problem & Solution) */}
-      <OpeningHeroSlideshow />
-
-      {/* 1 & 2. Immersive 3D Hero Section */}
-      <section
-        id="anna-setu-platform"
-        className="subtle-grid-pattern border-b border-slate-200/80 bg-white/80 dark:border-slate-800 dark:bg-[#101B2D]"
-      >
-        <div className="mx-auto grid max-w-7xl items-center gap-10 px-4 py-12 sm:px-6 md:py-16 lg:grid-cols-12 lg:px-8">
-          <motion.div
-            initial={{ opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.45 }}
-            className="lg:col-span-6"
-          >
-            <span className="inline-flex items-center gap-2 rounded-full bg-[#DDF5EA] px-3.5 py-1 text-xs font-semibold text-[#101B2D]">
-              Team INFINOVA · Humanitarian Decision-Support
-            </span>
-            <h1 className="fluid-hero-title animated-gradient-text mt-4 font-bold tracking-tight">
-              Mathematical Intelligence for Equitable Humanitarian Food Distribution.
-            </h1>
-            <p className="mt-4 max-w-2xl text-base leading-relaxed text-slate-600 dark:text-slate-300">
-              During disasters, food reserves rarely match immediate demand. ANNA-SETU
-              equips relief coordinators with discrete partition modeling, constrained
-              fairness optimization, and transparent AI explanations—so no vulnerable
-              community is left behind.
-            </p>
-            <div data-tour="landing-cta" className="mt-7 flex flex-wrap gap-3">
-              <Link to="/command-centre" className="btn-primary px-5 py-3">
-                Explore ANNA-SETU
-                <ArrowRight className="h-4 w-4" aria-hidden="true" />
-              </Link>
-              <button
-                type="button"
-                onClick={startTour}
-                className="btn-secondary px-5 py-3"
-              >
-                <Compass className="h-4 w-4 text-[#10A878]" aria-hidden="true" />
-                Take a Walkthrough
-              </button>
-            </div>
-          </motion.div>
-
-          <div data-tour="landing-hero" className="lg:col-span-6">
-            <Suspense
-              fallback={
-                <div className="flex h-[320px] items-center justify-center rounded-2xl bg-[#0F2744] text-xs text-slate-300 sm:h-[360px]">
-                  Loading 3D Humanitarian Network...
-                </div>
-              }
-            >
-              <HeroGlobe3D />
-            </Suspense>
-          </div>
-        </div>
-      </section>
-
-      {/* 6. Real-World Problem & 7. How ANNA-SETU Works */}
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-        <div className="grid gap-8 lg:grid-cols-12">
-          <div className="lg:col-span-5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#0F8A5F]">
-              The Challenge
-            </p>
-            <h2 className="mt-2 text-2xl font-bold tracking-tight text-[#0F2744]">
-              Why Manual Food Allocation Fails Under Scarcity
-            </h2>
-            <p className="mt-3 text-sm leading-relaxed text-slate-600">
-              In acute emergencies, ad-hoc spreadsheet splits often over-supply easily
-              accessible depots while leaving remote or high-vulnerability camps below
-              minimum daily nutrition thresholds.
-            </p>
-          </div>
-          <div className="grid gap-4 sm:grid-cols-2 lg:col-span-7">
-            {[
-              {
-                title: '1. Verified Demand & Stock',
-                body: 'Register relief centres, vulnerable family counts, and warehouse reserves with strict non-negative stock controls.',
-              },
-              {
-                title: '2. Equitable Optimization',
-                body: 'Compare Equal, Proportional, and Max-Min Fair strategies with Jain’s Fairness Index.',
-              },
-              {
-                title: '3. Partition & Packaging Math',
-                body: 'Model discrete ration packaging configurations and verify Ramanujan partition properties.',
-              },
-              {
-                title: '4. Explainable Decisions',
-                body: 'Gemini AI explains allocation outcomes strictly from verified backend records.',
-              },
-            ].map((step) => (
-              <div key={step.title} className="card-surface p-5">
-                <h3 className="text-sm font-semibold text-[#0F2744]">{step.title}</h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-600">{step.body}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 8. Mathematical Intelligence & 9. Allocation Engine */}
-      <section
-        data-tour="landing-math"
-        className="border-y border-slate-200/80 bg-white py-14"
-      >
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="max-w-2xl">
-            <h2 className="text-2xl font-bold tracking-tight text-[#0F2744]">
-              Core Intelligence Modules
-            </h2>
-            <p className="mt-2 text-sm text-slate-600">
-              Cleanly separated mathematical analysis, equitable optimization, and
-              humanitarian decision reporting.
-            </p>
-          </div>
-
-          <div className="mt-8 grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
-            {[
-              {
-                icon: Calculator,
-                title: 'Mathematical Lab',
-                desc: 'Exact p(n) DP, Hardy–Ramanujan asymptotics, congruences, and packaging configuration counts.',
-                to: '/math-lab',
-              },
-              {
-                icon: Cpu,
-                title: 'Allocation Engine',
-                desc: '6-step guided solver balancing scarce stocks across centres with fairness metrics.',
-                to: '/allocation-engine',
-              },
-              {
-                icon: ShieldCheck,
-                title: 'Emergency Simulator',
-                desc: 'Stress-test supply drops and demand surges before committing convoy dispatches.',
-                to: '/emergency-simulator',
-              },
-              {
-                icon: BarChart3,
-                title: 'Analytics & AI',
-                desc: 'Multi-angle Recharts analytics, downloadable audit reports, and Gemini explanations.',
-                to: '/impact-analytics',
-              },
-            ].map((item) => {
-              const Icon = item.icon;
-              return (
-                <Link
-                  key={item.title}
-                  to={item.to}
-                  className="card-surface group flex flex-col justify-between p-6 transition-all hover:-translate-y-0.5 hover:shadow-elevated"
-                >
-                  <div>
-                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#0F2744] text-white">
-                      <Icon className="h-5 w-5 text-[#10B981]" aria-hidden="true" />
-                    </div>
-                    <h3 className="mt-4 text-base font-semibold text-[#0F2744]">
-                      {item.title}
-                    </h3>
-                    <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                      {item.desc}
-                    </p>
-                  </div>
-                  <span className="mt-4 inline-flex items-center gap-1 text-xs font-semibold text-[#0F8A5F] transition-all group-hover:gap-2">
-                    Open module <ArrowRight className="h-3.5 w-3.5" />
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        </div>
-      </section>
-
-      {/* 10. Interactive Integer Partition Mini-Demo */}
-      <section className="mx-auto max-w-7xl px-4 pb-4 sm:px-6 lg:px-8">
-        <div className="card-surface p-6 sm:p-8">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#10A878]">
-                Live Combinatorial Preview
-              </p>
-              <h2 className="mt-1 text-xl font-bold text-[#101B2D] dark:text-white">
-                Interactive Integer Partition Explorer
-              </h2>
-              <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                Slide n to compute exact p(n) via dynamic programming in real time.
-              </p>
-            </div>
-            <div className="flex items-center gap-3">
-              <input
-                type="range"
-                min={2}
-                max={14}
-                value={demoN}
-                onChange={(e) => setDemoN(Number(e.target.value))}
-                aria-label="Interactive partition demo value n"
-                className="w-36 accent-[#10A878]"
-              />
-              <span className="rounded-lg bg-[#101B2D] px-3 py-1.5 font-mono text-xs font-bold text-white">
-                n = {demoN} → p({demoN}) = {demoCount}
-              </span>
-            </div>
-          </div>
-          <div className="mt-4 flex flex-wrap gap-2">
-            {demoParts.map((p, idx) => (
-              <span
-                key={`${idx}-${p.join('-')}`}
-                className="rounded-lg border border-slate-200 bg-slate-50 px-3 py-1.5 font-mono text-xs text-[#101B2D] dark:border-slate-700 dark:bg-[#101B2D] dark:text-slate-200"
-              >
-                {p.join(' + ')}
-              </span>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* 11. Humanitarian Applications Preview */}
-      <section className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
-        <div className="card-surface flex flex-col items-start justify-between gap-6 p-6 sm:flex-row sm:items-center sm:p-8">
-          <div className="max-w-2xl">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#0F8A5F]">
-              <Bot className="h-4 w-4" /> Transparent Humanitarian Operations
-            </div>
-            <h2 className="mt-2 text-xl font-bold text-[#0F2744]">
-              Ready for Flood Relief, Food Banks, and Disaster Response
-            </h2>
-            <ul className="mt-3 grid gap-2 text-xs text-slate-600 sm:grid-cols-2">
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-[#0F8A5F]" /> Role-based access &amp; audit trails
-              </li>
-              <li className="flex items-center gap-2">
-                <CheckCircle2 className="h-4 w-4 text-[#0F8A5F]" /> Guided walkthrough on every screen
-              </li>
-            </ul>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <Link to="/impact" className="btn-secondary">
-              View Use Cases
-            </Link>
-            <Link to="/command-centre" className="btn-emerald">
-              Launch Command Centre
-            </Link>
-          </div>
-        </div>
-      </section>
-    </div>
-  );
+  const partitions = generateSamplePartitions(demoN, 6);
+  return <div className="marketing-page">
+    <section className="landing-intro" aria-labelledby="landing-title">
+      <HarvestIllustration className="hero-harvest hero-harvest-left"/>
+      <HarvestIllustration className="hero-harvest hero-harvest-right"/>
+      <Reveal>
+        <Link to="/how-it-works" className="announcement-pill"><span>BUILT FOR HUMANITY</span> Powered by mathematics <ArrowRight size={13}/></Link>
+        <h1 id="landing-title">When food is limited,<br/><em>fairness shouldn’t be.</em></h1>
+        <p className="hero-description">A bridge between the food we have and the people who need it.<br className="hidden sm:block"/> Plan, distribute, and explain—with care in every calculation.</p>
+        <div className="hero-actions" data-tour="landing-cta"><Link to="/command-centre" className="btn-primary">Explore ANNA-SETU <ArrowRight size={16}/></Link><button type="button" className="btn-secondary" onClick={startTour}><Compass size={16}/> Take a Walkthrough</button></div>
+        <p className="hero-signature">TEAM INFINOVA <span>✳</span> MATHEMATICAL INTELLIGENCE. HUMAN IMPACT.</p>
+      </Reveal>
+    </section>
+    <section id="anna-setu-platform" className="story-section" aria-label="Interactive food allocation story"><Reveal><FoodAllocationStory/></Reveal><a href="#the-approach" className="scroll-cue">A fairer way forward <ArrowDown size={14}/></a></section>
+    <section id="the-approach" className="marketing-section approach-section">
+      <Reveal className="section-heading"><p className="page-kicker">EVERY SHARE HAS A STORY</p><h2>Big needs. Finite resources.<br/><em>Better decisions.</em></h2><p>During disasters, reserves rarely match demand. Give relief teams a clear way to turn verified stock into thoughtful, explainable allocations.</p></Reveal>
+      <div className="approach-grid">{[
+        { number: '01', title: 'Know the need.', text: 'Bring relief centres, vulnerable family counts, and warehouse stock into one reliable picture.', icon: HeartHandshake, tone: 'sage', detail: 'VERIFIED DEMAND & STOCK' },
+        { number: '02', title: 'Find the fair share.', text: 'Compare Equal, Proportional, and Max-Min Fair strategies. See how every decision changes coverage.', icon: Scale, tone: 'peach', detail: 'EQUITABLE OPTIMIZATION' },
+        { number: '03', title: 'Make it accountable.', text: 'Model discrete ration packages and explain allocation outcomes using verified records.', icon: ShieldCheck, tone: 'yellow', detail: 'PACKAGING & EXPLANATIONS' },
+      ].map((item,i)=><Reveal key={item.number} delay={i*.08}><article className={`approach-card tone-${item.tone}`}><div className="approach-art"><span className="diagram-orbit"/><item.icon strokeWidth={1} aria-hidden="true"/><span className="approach-number">{item.number}</span></div><h3>{item.title}</h3><p>{item.text}</p><span className="card-caption">{item.detail}</span></article></Reveal>)}</div>
+    </section>
+    <section className="possibility-section" data-tour="landing-math">
+      <div className="marketing-section possibility-inner"><Reveal><p className="page-kicker">SMALL UNITS. MANY POSSIBILITIES.</p><h2>There’s more than one<br/>way to make a difference.</h2><p>Integer partitions reveal how a fixed number of units can form different groups. Move the slider and watch the possibilities take shape.</p><Link to="/mathematics" className="text-link">Meet the mathematics <ArrowRight size={15}/></Link></Reveal>
+        <Reveal className="partition-playground"><div className="partition-heading"><span className="page-kicker">THE PARTITION PLAYGROUND</span><Boxes size={20} strokeWidth={1.4}/></div><div className="partition-equation"><span>p({demoN})</span><span>=</span><strong>{exactPartitionCount(demoN).toString()}</strong></div><label className="partition-label" htmlFor="partition-units">Ration units <strong>{demoN}</strong></label><input id="partition-units" type="range" min={2} max={14} value={demoN} onChange={e=>setDemoN(Number(e.target.value))} aria-label="Interactive partition demo value n"/>
+          <div className="partition-groups">{partitions.map((parts,i)=><div className="partition-group" key={i} aria-label={parts.join(' + ')}>{parts.map((n,j)=><motion.span key={j} layout={!reducedMotion && !systemReduced} transition={{duration:.35}} style={{flex:n}} className={`partition-piece piece-${j%3}`}>{n}</motion.span>)}</div>)}</div><p className="partition-note">{partitions.length} sample arrangements · {exactPartitionCount(demoN).toString()} total possibilities</p></Reveal>
+      </div>
+    </section>
+    <section className="marketing-section modules-section"><Reveal className="section-heading"><p className="page-kicker">ONE CONNECTED WORKSPACE</p><h2>From “what if”<br/>to <em>“here’s the plan.”</em></h2><p>The tools to model, allocate, and explain. All working toward the same thing: support that reaches further.</p></Reveal><div className="module-grid">{MODULES.map((item,i)=><Reveal key={item.to} delay={i*.05}><Link to={item.to} className={`module-card tone-${item.tone}`}><div className="module-top"><item.icon size={32} strokeWidth={1.2}/><span>{item.n} / 04</span></div><h3>{item.title}</h3><p>{item.desc}</p><span className="card-link">Open workspace <ArrowRight size={16}/></span></Link></Reveal>)}</div></section>
+    <section className="mission-section"><Reveal><span className="mission-star" aria-hidden="true">✳</span><p className="page-kicker">OUR GUIDING PRINCIPLE</p><blockquote>No vulnerable community should fall below a daily ration because a nearer camp was easier to reach.</blockquote><span className="mission-credit">ANNA-SETU · EQUITABLE HUMANITARIAN ALLOCATION</span></Reveal><HarvestIllustration className="mission-harvest"/></section>
+    <section className="marketing-section use-case-section"><Reveal><p className="page-kicker">WHERE IT MATTERS</p><h2>For the teams<br/>who <em>show up.</em></h2><p>Flood relief. Food banks. Remote communities.<br/>Built for people making difficult decisions with care.</p><Link to="/impact" className="text-link">Explore the use cases <ArrowRight size={16}/></Link></Reveal><div className="use-case-art"><img src="/images/hero-slide-1.jpg" alt="Relief workers preparing food supplies for community members" loading="lazy"/><span><HeartHandshake size={18}/> HUMANITY AT THE CENTRE.</span></div></section>
+    <section className="closing-section"><HarvestIllustration className="closing-harvest"/><Reveal><p className="page-kicker">READY WHEN THE RESERVES ARE NOT</p><h2>Every kilogram counts.<br/><em>Make every decision count, too.</em></h2><div className="hero-actions"><Link to="/command-centre" className="btn-primary">Launch Command Centre <ArrowRight size={16}/></Link><Link to="/how-it-works" className="btn-secondary"><Sparkles size={15}/> See how it works</Link></div></Reveal></section>
+  </div>;
 };

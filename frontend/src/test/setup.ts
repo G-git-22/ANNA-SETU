@@ -1,5 +1,7 @@
 import '@testing-library/jest-dom';
 
+Object.defineProperty(window, 'scrollTo', { writable: true, value: () => {} });
+
 class MockIntersectionObserver {
   observe() {}
   unobserve() {}

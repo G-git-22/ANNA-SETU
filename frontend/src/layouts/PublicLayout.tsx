@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { Link, NavLink, Outlet } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
 import { ArrowRight, Compass, Menu, X } from 'lucide-react';
 import { BrandLogo } from '../components/BrandLogo';
 import { useWalkthrough } from '../components/walkthrough/WalkthroughProvider';
@@ -8,33 +8,59 @@ const PUBLIC_NAV = [
   { to: '/', label: 'Home', end: true },
   { to: '/about', label: 'About' },
   { to: '/how-it-works', label: 'How It Works' },
-  { to: '/mathematics', label: 'Mathematical Intelligence' },
-  { to: '/impact', label: 'Impact & Use Cases' },
+  { to: '/mathematics', label: 'Mathematics' },
+  { to: '/impact', label: 'Impact' },
 ];
 
 export const PublicLayout: React.FC = () => {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [lifted, setLifted] = useState(false);
   const { hasTourForCurrentPage, startTour } = useWalkthrough();
+  const { pathname } = useLocation();
+
+  useEffect(() => {
+    setMobileOpen(false);
+    window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [pathname]);
+
+  useEffect(() => {
+    const onScroll = () => setLifted(window.scrollY > 16);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
 
   return (
-    <div className="flex min-h-screen flex-col bg-[#F7F9FC] text-[#17243A] dark:bg-[#0D1422] dark:text-[#F1F5F9]">
-      <header className="sticky top-0 z-40 border-b border-[#DFE5EC] bg-white/95 backdrop-blur dark:border-[#304158] dark:bg-[#111C2E]/95">
-        <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3.5 sm:px-6 lg:px-8">
+    <div className="public-site flex min-h-screen flex-col bg-[var(--bg-main)] text-[var(--text-primary)]">
+      <div className="bg-[#0C7A58] px-4 py-2 text-center text-[11px] font-semibold uppercase tracking-[0.14em] text-white">
+        <Link to="/how-it-works" className="hover:underline">
+          Equitable food distribution for relief teams. See how it works.
+        </Link>
+      </div>
+
+      <header className={`public-header sticky top-0 z-40 transition-all duration-300 ${lifted ? 'px-3 pt-3 sm:px-5' : ''}`}>
+        <div
+          className={`mx-auto flex max-w-7xl items-center justify-between gap-4 bg-[var(--surface-primary)]/92 px-4 py-3 backdrop-blur transition-all duration-300 sm:px-6 ${
+            lifted
+              ? 'rounded-full border border-[var(--border-primary)] shadow-elevated lg:px-5'
+              : 'border-b border-[var(--border-primary)] lg:px-8'
+          }`}
+        >
           <Link to="/" aria-label="ANNA-SETU Home">
             <BrandLogo />
           </Link>
 
-          <nav className="hidden items-center gap-5 lg:flex" aria-label="Primary">
+          <nav className="hidden items-center gap-1 lg:flex" aria-label="Primary">
             {PUBLIC_NAV.map((item) => (
               <NavLink
                 key={item.to}
                 to={item.to}
                 end={item.end}
                 className={({ isActive }) =>
-                  `text-sm font-medium transition-colors ${
+                  `rounded-full px-3 py-2 text-sm font-medium transition-colors ${
                     isActive
-                      ? 'text-[#087F5B] dark:text-[#42C99A]'
-                      : 'text-[#526176] hover:text-[#17243A] dark:text-[#C0CBD9] dark:hover:text-[#F1F5F9]'
+                      ? 'bg-[var(--brand-soft)] text-[var(--brand-primary)]'
+                      : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
                   }`
                 }
               >
@@ -43,14 +69,14 @@ export const PublicLayout: React.FC = () => {
             ))}
           </nav>
 
-          <div className="hidden items-center gap-2.5 lg:flex">
+          <div className="hidden items-center gap-2 lg:flex">
             {hasTourForCurrentPage && (
               <button
                 type="button"
                 onClick={startTour}
-                className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-100 hover:text-[#0F2744]"
+                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-2 text-xs font-medium text-[var(--text-secondary)] hover:bg-[#EEF3EE] dark:hover:bg-[#1D2C43]"
               >
-                <Compass className="h-3.5 w-3.5 text-[#0F8A5F]" aria-hidden="true" />
+                <Compass className="h-3.5 w-3.5 text-[var(--brand-primary)]" aria-hidden="true" />
                 Walkthrough
               </button>
             )}
@@ -66,17 +92,17 @@ export const PublicLayout: React.FC = () => {
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            className="inline-flex items-center justify-center rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+            className="inline-flex items-center justify-center rounded-full border border-[var(--border-primary)] p-2 text-[var(--text-secondary)] hover:bg-[#EEF3EE] lg:hidden"
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
             aria-expanded={mobileOpen}
           >
-            {mobileOpen ? <X className="h-6 w-6" /> : <Menu className="h-6 w-6" />}
+            {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
 
         {mobileOpen && (
-          <div className="border-t border-slate-200 bg-white px-4 py-4 lg:hidden">
-            <nav className="flex flex-col gap-2" aria-label="Mobile Primary">
+          <div className="mx-auto mt-2 max-w-7xl rounded-3xl border border-[var(--border-primary)] bg-[var(--surface-primary)] px-4 py-4 shadow-elevated lg:hidden">
+            <nav className="flex flex-col gap-1" aria-label="Mobile Primary">
               {PUBLIC_NAV.map((item) => (
                 <NavLink
                   key={item.to}
@@ -84,17 +110,17 @@ export const PublicLayout: React.FC = () => {
                   end={item.end}
                   onClick={() => setMobileOpen(false)}
                   className={({ isActive }) =>
-                    `rounded-lg px-3 py-2.5 text-sm font-medium ${
+                    `rounded-full px-3 py-2.5 text-sm font-medium ${
                       isActive
-                        ? 'bg-[#0F8A5F]/10 text-[#0F8A5F]'
-                        : 'text-slate-700 hover:bg-slate-50'
+                        ? 'bg-[var(--brand-soft)] text-[var(--brand-primary)]'
+                        : 'text-[var(--text-secondary)] hover:bg-[#EEF3EE] dark:hover:bg-[#1D2C43]'
                     }`
                   }
                 >
                   {item.label}
                 </NavLink>
               ))}
-              <div className="mt-3 flex flex-col gap-2 border-t border-slate-100 pt-3">
+              <div className="mt-3 flex flex-col gap-2 border-t border-[var(--divider-subtle)] pt-3">
                 {hasTourForCurrentPage && (
                   <button
                     type="button"
@@ -104,21 +130,13 @@ export const PublicLayout: React.FC = () => {
                     }}
                     className="btn-secondary w-full"
                   >
-                    <Compass className="h-4 w-4 text-[#0F8A5F]" /> Take a Walkthrough
+                    <Compass className="h-4 w-4 text-[var(--brand-primary)]" /> Take a Walkthrough
                   </button>
                 )}
-                <Link
-                  to="/login"
-                  onClick={() => setMobileOpen(false)}
-                  className="btn-secondary w-full"
-                >
+                <Link to="/login" onClick={() => setMobileOpen(false)} className="btn-secondary w-full">
                   Sign In
                 </Link>
-                <Link
-                  to="/command-centre"
-                  onClick={() => setMobileOpen(false)}
-                  className="btn-primary w-full"
-                >
+                <Link to="/command-centre" onClick={() => setMobileOpen(false)} className="btn-primary w-full">
                   Open Command Centre
                 </Link>
               </div>
@@ -127,75 +145,39 @@ export const PublicLayout: React.FC = () => {
         )}
       </header>
 
-      <main className="flex-1">
+      <main id="main-content" className="public-main flex-1">
         <Outlet />
       </main>
 
-      <footer className="border-t border-slate-200 bg-[#0F2744] text-slate-300">
-        <div className="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-3 lg:px-8">
+      <footer className="public-footer border-t border-[var(--border-primary)] bg-[var(--bg-main)] text-[var(--text-secondary)]">
+        <div className="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-3 lg:px-8">
           <div>
-            <BrandLogo darkText={false} />
-            <p className="mt-3 max-w-xs text-xs leading-relaxed text-slate-300">
+            <BrandLogo />
+            <p className="mt-4 max-w-xs text-sm leading-relaxed">
               Mathematical Intelligence for Equitable Humanitarian Food Distribution.
               Built by Team INFINOVA.
             </p>
           </div>
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-white">
-              Platform
-            </h3>
-            <ul className="mt-3 space-y-2 text-xs">
-              <li>
-                <Link to="/about" className="hover:text-white">
-                  About ANNA-SETU
-                </Link>
-              </li>
-              <li>
-                <Link to="/how-it-works" className="hover:text-white">
-                  How It Works
-                </Link>
-              </li>
-              <li>
-                <Link to="/mathematics" className="hover:text-white">
-                  Mathematical Intelligence
-                </Link>
-              </li>
-              <li>
-                <Link to="/impact" className="hover:text-white">
-                  Impact &amp; Use Cases
-                </Link>
-              </li>
+            <h3 className="page-kicker">Platform</h3>
+            <ul className="mt-4 space-y-2 text-sm">
+              <li><Link to="/about" className="hover:text-[var(--text-primary)]">About ANNA-SETU</Link></li>
+              <li><Link to="/how-it-works" className="hover:text-[var(--text-primary)]">How It Works</Link></li>
+              <li><Link to="/mathematics" className="hover:text-[var(--text-primary)]">Mathematical Intelligence</Link></li>
+              <li><Link to="/impact" className="hover:text-[var(--text-primary)]">Impact &amp; Use Cases</Link></li>
             </ul>
           </div>
           <div>
-            <h3 className="text-xs font-semibold uppercase tracking-wider text-white">
-              Operations &amp; Tools
-            </h3>
-            <ul className="mt-3 space-y-2 text-xs">
-              <li>
-                <Link to="/command-centre" className="hover:text-white">
-                  Command Centre
-                </Link>
-              </li>
-              <li>
-                <Link to="/math-lab" className="hover:text-white">
-                  Mathematical Lab
-                </Link>
-              </li>
-              <li>
-                <Link to="/allocation-engine" className="hover:text-white">
-                  Allocation Engine
-                </Link>
-              </li>
-              <li>
-                <Link to="/reports" className="hover:text-white">
-                  Reports &amp; Exports
-                </Link>
-              </li>
+            <h3 className="page-kicker">Operations</h3>
+            <ul className="mt-4 space-y-2 text-sm">
+              <li><Link to="/command-centre" className="hover:text-[var(--text-primary)]">Command Centre</Link></li>
+              <li><Link to="/math-lab" className="hover:text-[var(--text-primary)]">Mathematical Lab</Link></li>
+              <li><Link to="/allocation-engine" className="hover:text-[var(--text-primary)]">Allocation Engine</Link></li>
+              <li><Link to="/reports" className="hover:text-[var(--text-primary)]">Reports &amp; Exports</Link></li>
             </ul>
           </div>
         </div>
-        <div className="border-t border-white/10 py-4 text-center text-xs text-slate-400">
+        <div className="border-t border-[var(--divider-subtle)] py-4 text-center text-xs text-[var(--text-muted)]">
           © {new Date().getFullYear()} ANNA-SETU · Team INFINOVA · Humanitarian Technology Platform
         </div>
       </footer>

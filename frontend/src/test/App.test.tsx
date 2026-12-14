@@ -96,7 +96,7 @@ describe('ANNA-SETU Frontend Routing', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: /Mathematical Intelligence for Equitable Humanitarian Food Distribution/i,
+        name: /When food is limited, fairness shouldn’t be/i,
       })
     ).toBeInTheDocument();
   });
