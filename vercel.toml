@@ -1,0 +1,17 @@
+# Vercel Services deployment for the Vite frontend and FastAPI backend.
+# The backend source, ports, and database configuration remain unchanged.
+
+[services.web]
+root = "frontend/"
+
+[services.api]
+root = "backend/"
+entrypoint = "main:app"
+
+[[rewrites]]
+source = "/api/(.*)"
+destination = { service = "api" }
+
+[[rewrites]]
+source = "/(.*)"
+destination = { service = "web" }
