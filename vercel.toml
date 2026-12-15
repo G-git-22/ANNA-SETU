@@ -3,10 +3,12 @@
 
 [services.web]
 root = "frontend/"
+framework = "vite"
 
 [services.api]
 root = "backend/"
 entrypoint = "main:app"
+framework = "fastapi"
 
 [[rewrites]]
 source = "/api/(.*)"
