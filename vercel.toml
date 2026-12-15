@@ -5,6 +5,10 @@
 root = "frontend/"
 framework = "vite"
 
+[[services.web.rewrites]]
+source = "/(.*)"
+destination = "/index.html"
+
 [services.api]
 root = "backend/"
 entrypoint = "main:app"
